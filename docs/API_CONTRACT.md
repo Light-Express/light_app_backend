@@ -1,0 +1,64 @@
+# API contract (Light Express customer app)
+
+Collected from the mobile app's `features/*/api` and its mock backend. Request and response shapes are the
+TypeScript types in the app (`shared/types/domain.ts` and each feature's `types/`).
+
+All paths are under `/api/v1`. Access: **Public** (no token), **Optional** (guests allowed, token personalises),
+**User** (Bearer token), **Paystack** (signature checked).
+
+Status: ⬜ not built · ✅ built.
+
+| Module | Method and path | Access | Notes | Status |
+| --- | --- | --- | --- | --- |
+| health | `GET /health` (no prefix) | Public | Database ping | ✅ |
+| auth | `POST /auth/register` | Public | `EMAIL_TAKEN` | ⬜ |
+| auth | `POST /auth/verify-email` | Optional | Token required when `purpose: CHANGE_EMAIL`; returns a session | ⬜ |
+| auth | `POST /auth/otp/resend` | Public | 60 s cooldown | ⬜ |
+| auth | `POST /auth/login` | Public | `INVALID_CREDENTIALS`, `EMAIL_NOT_VERIFIED` (sends a new code) | ⬜ |
+| auth | `POST /auth/login/otp/request` | Public | Same answer whether or not the account exists | ⬜ |
+| auth | `POST /auth/login/otp/verify` | Public | OTP: 10 min, 5 tries, 15 min lock | ⬜ |
+| auth | `POST /auth/password/forgot` | Public | Same privacy rule | ⬜ |
+| auth | `POST /auth/password/reset` | Public | Revokes all sessions | ⬜ |
+| auth | `POST /auth/refresh` | Public | Rotates the refresh token; `INVALID_REFRESH` | ⬜ |
+| auth | `POST /auth/logout` | User | `scope: DEVICE \| ALL` | ⬜ |
+| users | `GET /me` | User | | ⬜ |
+| users | `PATCH /me` | User | Profile, avatar, password, `newEmail`, `themePref`, `cancelDeletion` | ⬜ |
+| users | `DELETE /me` | User | 30-day grace; blocked with an active order | ⬜ |
+| users | `POST /me/device-token` | User | | ⬜ |
+| addresses | `GET, POST /me/addresses` | User | | ⬜ |
+| addresses | `PATCH, DELETE /me/addresses/:id` | User | | ⬜ |
+| app-config | `GET /app/config` | Public | Version, flags, service area, hours, support | ⬜ |
+| pricing | `GET /pricing/config` | Optional | Subscribers get plan rates and `appliedPlan` | ⬜ |
+| places | `GET /places/autocomplete` | User | Uyo only; returns coordinates | ⬜ |
+| places | `GET /places/reverse` | User | | ⬜ |
+| orders | `POST /orders/quote` | User | Nearest-first; valid 10 min; `OUT_OF_SERVICE_AREA`, `DROP_SAME_AS_PICKUP`, `MAX_DROPS_EXCEEDED` | ⬜ |
+| orders | `POST /orders` | User | Multipart with photo; payment `PAYSTACK \| SAVED_CARD \| PAY_ON_DELIVERY \| CREDIT`; `QUOTE_EXPIRED` | ⬜ |
+| orders | `GET /orders`, `GET /orders/:id` | User | `tab=active\|all\|scheduled\|completed\|cancelled`, paged | ⬜ |
+| orders | `POST /orders/:id/cancel` | User | Free before a rider, fee until pickup | ⬜ |
+| orders | `POST /orders/:id/rating` | User | Within 7 days, once | ⬜ |
+| orders | `POST /orders/:id/app-feedback` | User | Once per order | ⬜ |
+| orders | `POST /orders/:id/issues` | User | Multipart; returns `ticketNumber` | ⬜ |
+| orders | `GET /orders/:id/receipt` | User | In the PRD; the app builds receipts on the phone | ⬜ |
+| promos | `POST /promos/validate` | User | | ⬜ |
+| payments | `POST /payments/verify` | User | Idempotent by reference; the only way the app learns of success | ⬜ |
+| payments | `POST /webhooks/paystack` | Paystack | Raw body signature; idempotent | ⬜ |
+| payments | `GET /me/cards`, `DELETE /me/cards/:id` | User | Never store card numbers | ⬜ |
+| tracking | WS `/ws/orders/:id` | User | Events `rider:location`, `order:status`, `stop:status`; token in `auth.token` | ⬜ |
+| tracking | `GET /track/:token` | Public | Expires 24 h after completion | ⬜ |
+| subscriptions | `GET /subscription/plans` | Public | Guests can view | ⬜ |
+| subscriptions | `GET /subscription` | User | Subscription or `null` | ⬜ |
+| subscriptions | `POST /subscription/subscribe` | User | `ALREADY_SUBSCRIBED`, `PLAN_NOT_FOUND` | ⬜ |
+| subscriptions | `POST /subscription/renew` | User | 7-day window, 3-day grace | ⬜ |
+| subscriptions | `POST /subscription/cancel` | User | No refund | ⬜ |
+| credit | `GET /credit`, `GET /credit/transactions` | User | `NOT_SUBSCRIBED` | ⬜ |
+| credit | `POST /credit/topup` | User | Minimum ₦5,000; `TOP_UP_TOO_LARGE` | ⬜ |
+| notifications | `GET, PATCH /notifications` | User | Mark `ids` or `ALL` read | ⬜ |
+| notifications | `GET, PATCH /me/notification-preferences` | User | Order updates always on | ⬜ |
+| support | `GET, POST /support/tickets` | User | Replies included | ⬜ |
+| support | `GET, POST /support/chat` | User | Text and/or image, max 5 MB | ⬜ |
+| content | `GET /content/faqs`, `GET /content/legal` | Public | | ⬜ |
+| referrals | `GET /referrals/summary`, `GET /referrals` | User | `status=ACTIVATED\|PENDING` | ⬜ |
+| waitlist | `POST /waitlist` | User | `{ service, subscribed }`; returns the user | ⬜ |
+
+The detailed business rules (pricing, order states, the credit ledger, renewal) are in the PRD and in the app's
+`docs/SUBSCRIPTIONS.md` and `docs/PRD_COVERAGE.md`.

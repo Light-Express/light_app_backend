@@ -1,0 +1,156 @@
+# Architecture
+
+One NestJS application (a modular monolith) with one PostgreSQL database, serving all three Light apps.
+
+## Sources of truth
+
+When documents disagree, follow this order:
+
+1. The mobile app's types and mock backend (`light_mobile_app/src/shared/types`, `.../shared/api/mock`,
+   `features/*/api`). They record the latest product decisions and are what the app will actually send.
+2. The mobile app's `docs/` (plans and credit, maps, PRD coverage).
+3. The PRD, "Light Express PRD (Customer & Vendor App)".
+
+See [Open questions](#open-questions) for where they currently differ.
+
+## Layout
+
+```
+src/
+├── main.ts             boot
+├── app.module.ts       lists every module
+├── app.setup.ts        HTTP behaviour (prefix, version, CORS, helmet, rate limit)
+├── config/             environment validation (zod). The app refuses to start on bad config.
+├── database/           connection options, naming strategy, TypeORM CLI data source, migrations
+├── domain/             statuses and enums shared with the apps. Plain TypeScript.
+├── common/             cross-cutting code: errors, filter, decorators, pagination, security, logging
+└── modules/<name>/     one folder per product area
+```
+
+Inside a module (create only what you need):
+
+```
+modules/orders/
+├── orders.module.ts
+├── orders.controller.ts     HTTP only: route, DTO in, result out
+├── orders.service.ts        business rules and transactions
+├── dto/                     request validation (class-validator)
+├── entities/                *.entity.ts, picked up automatically
+└── orders.service.spec.ts
+```
+
+## Rules
+
+Checked by `src/architecture.spec.ts`:
+
+1. `domain/` imports nothing outside itself.
+2. `common/`, `config/` and `database/` never import from `modules/`.
+3. Modules never depend on each other in a circle.
+
+By convention:
+
+4. Use another module through a service it exports, not its repositories.
+5. Only `payments` talks to Paystack, only `notifications` sends pushes, only `places` talks to the map provider.
+   Each hides its vendor behind a service so it can be replaced and faked in tests.
+
+Intended dependency direction (an arrow means "may use"):
+
+```
+orders         → pricing, promos, payments, credit, riders, notifications
+pricing        → subscriptions (plan rates), app-config
+subscriptions  → credit, payments, notifications
+tracking       → orders
+auth           → users, email
+```
+
+A payment result has to flow back to `orders` and `subscriptions`. `payments` must not import them (that is a
+cycle): it publishes a "payment verified" event that they handle.
+
+## HTTP contract
+
+| Topic | Rule |
+| --- | --- |
+| Base path | `/api/v1`. `/health` sits outside it. |
+| Success | The payload itself, camelCase, no envelope. Use `@HttpCode(204)` when there is nothing to return. |
+| Errors | `{ "code": "EMAIL_TAKEN", "message": "Email already registered", "details": { } }` |
+| Error codes | `common/errors/error-codes.ts`. The app branches on them. Throw `AppException`. |
+| Validation | `422 VALIDATION_ERROR` with `details.fields[]`. Unknown properties are rejected. |
+| Auth | `Authorization: Bearer <access token>`. Access 15 min, refresh 30 days, refresh tokens rotate. |
+| `401` | `TOKEN_EXPIRED` or `UNAUTHORIZED`. The app then calls `/auth/refresh` once. |
+| Route access | Protected by default. Opt out with `@Public()` or `@OptionalAuth()`; narrow with `@Roles()`. |
+| Paging | `?page=1` returns `{ items, page, hasMore }` (`common/pagination`). |
+| Uploads | Multipart: a `payload` part holding JSON, plus file parts. |
+| Request id | `x-request-id` response header, also in the logs. |
+
+## Database: Neon PostgreSQL
+
+- The app connects through Neon's pooler (`DATABASE_URL`); migrations use the direct host
+  (`DATABASE_DIRECT_URL`).
+- The pooler runs in transaction mode, so do not rely on session state between queries: no `LISTEN/NOTIFY`,
+  session-level `SET` or session advisory locks. Transactions work normally.
+- An idle compute can suspend, so the first query afterwards is slower. Anything that polls `/health` often
+  keeps it awake and uses compute hours.
+- Develop and test migrations on a Neon branch.
+
+## Data conventions
+
+- Money is a **whole number of naira** in the database and API. Convert to kobo only inside `payments`.
+- Time is stored as `timestamptz` (UTC). Business rules such as operating hours use `Africa/Lagos`.
+- UUID primary keys; entities extend `BaseEntity`. Columns are snake_case automatically.
+- Wrap multi-write operations in `@Transactional()`. Anything touching money or credit also needs row locks or
+  unique constraints so that a repeated request or webhook cannot apply twice.
+- Prices, distances and totals are always computed on the server.
+- Secrets: hash passwords, OTP codes and refresh tokens (`SecurityService`). Never log them.
+
+## Building a module
+
+1. Read its rows in [`API_CONTRACT.md`](API_CONTRACT.md), the app's `*.api.ts` and its `*.mock.ts`.
+2. Add entities, then `npm run migration:generate -- src/database/migrations/Name`, and review the SQL.
+3. Add DTOs, the service (with specs) and the controller.
+4. Match the mock's response shapes and error codes.
+5. `npm run typecheck && npm run lint && npm test && npm run test:e2e`, then update the contract's status.
+
+## Suggested build order
+
+1. `auth` + `users` (register, OTP, logins, sessions, `/me`)
+2. `app-config`, `content`, `addresses`, `places`
+3. `pricing`, `promos`, `orders` (quote and create)
+4. `payments` (Paystack, webhook, saved cards)
+5. `riders`, `tracking`, `notifications`
+6. `subscriptions`, `credit`
+7. `support`, `referrals`, `waitlist`
+
+## Not added yet
+
+Add each with the first feature that needs it.
+
+| Need | First needed by | Likely choice |
+| --- | --- | --- |
+| Scheduled and delayed jobs (scheduled orders, 30-minute abandoned payments, plan expiry, reminders) | orders, payments | BullMQ on Redis |
+| WebSockets (`/ws/orders/:id`, socket.io) | tracking | `@nestjs/websockets` + socket.io |
+| File storage (avatars, package, proof-of-delivery and chat photos) | users, orders | S3-compatible storage behind a `storage` module |
+| Push notifications | notifications | Firebase Cloud Messaging |
+| Geocoding and driving distance | places, orders | OpenStreetMap-based (see the app's `docs/MAPS.md`) |
+| API documentation, CI pipeline | any | OpenAPI, GitHub Actions |
+
+OTP codes and sessions can live in PostgreSQL (the PRD's `OtpCode` and `Session` entities), so auth does not
+need Redis.
+
+## Open questions
+
+The app and the PRD differ. The "assumed" column is what the architecture follows until someone decides otherwise.
+
+| Topic | PRD | App (assumed) |
+| --- | --- | --- |
+| Launch city | Lagos | Uyo, 15 km service radius |
+| Delivery choice | Bike / car / van | Standard / Express |
+| Price formula | Base + per km + per drop, vehicle and surge | First drop flat + increment per extra drop |
+| Business offering | Vendor accounts with approval and included deliveries | "Light plans": prepaid delivery credit, no approval |
+| Delivery code | 4-digit PIN per drop | `deliveryOtp`, 6 digits (the app's README still says 4) |
+| Cancellation fee | ₦500 default | ₦300 |
+| Chat, referrals | Out of scope | Built: customer care chat and referrals |
+| Coming Soon | Food, Pharmacy | Groceries, Drugs |
+| Maps | Google | OpenStreetMap / MapTiler |
+
+Also unconfirmed: endpoints the PRD never lists (the app's docs mark them as assumptions), whether a cancelled
+plan keeps its credit until the period ends, and the Light Rider and Light Admin APIs, which have no spec here.

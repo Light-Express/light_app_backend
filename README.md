@@ -1,0 +1,52 @@
+# Light Express backend
+
+The shared API for **Light Express** (customer app), **Light Rider** and **Light Admin** by Limelight Couriers.
+
+NestJS 12 · TypeScript (strict) · Neon PostgreSQL · TypeORM migrations · JWT · pino logs.
+
+> **Status:** architecture only. The foundations work (config, database, auth guards, error format, email,
+> health), and every product area has a module. The feature endpoints are not built yet: see
+> [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md).
+
+## Quick start
+
+Needs Node 22.12+ and a [Neon](https://neon.tech) PostgreSQL database.
+
+```bash
+npm install
+cp .env.example .env              # paste your two Neon connection strings
+npm run migration:run             # creates the tables
+npm run start:dev                 # http://localhost:3000/health
+```
+
+Use a separate Neon branch for development, so migrations are never tried first on production data.
+A local PostgreSQL also works: set `DATABASE_URL=postgresql://user:password@localhost:5432/light_express`
+and leave `DATABASE_DIRECT_URL` empty.
+
+API routes live under `/api/v1`. With no `SMTP_HOST`, emails are printed in the development log.
+
+## Scripts
+
+| Script | What it does |
+| --- | --- |
+| `npm run start:dev` | Run with reload |
+| `npm run build` / `npm run start:prod` | Compile, then run the build |
+| `npm run typecheck` / `npm run lint` | TypeScript and oxlint |
+| `npm test` / `npm run test:e2e` | Unit and architecture tests, then HTTP contract tests |
+| `npm run migration:generate -- src/database/migrations/Name` | Write a migration from entity changes |
+| `npm run migration:run` / `npm run migration:revert` | Apply or undo migrations |
+
+The app never synchronizes the schema by itself.
+
+## Point the mobile app at it
+
+```bash
+EXPO_PUBLIC_USE_MOCK_API=false
+EXPO_PUBLIC_API_URL=http://<your-machine-ip>:3000/api/v1
+EXPO_PUBLIC_WS_URL=http://<your-machine-ip>:3000
+```
+
+## Documentation
+
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): layout, rules, how to build a module, decisions and open questions.
+- [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md): every endpoint, which module owns it, and its status.

@@ -1,0 +1,105 @@
+import { z } from 'zod';
+
+const developmentJwtSecret =
+  'development-only-secret-change-before-deploy-please';
+
+const duration = z
+  .string()
+  .regex(/^\d+[smhd]$/, 'Use a duration such as 900s, 15m, 1h or 30d');
+
+const postgresUrl = z.url({
+  protocol: /^postgres(ql)?$/,
+  error: 'Use a postgresql://user:password@host/database connection string',
+});
+
+/** TLS is controlled by the connection string; these modes verify the server. */
+const requiresTls = (url: string) =>
+  ['require', 'verify-full'].includes(
+    new URL(url).searchParams.get('sslmode') ?? '',
+  );
+
+const envSchema = z
+  .object({
+    NODE_ENV: z
+      .enum(['development', 'test', 'production'])
+      .default('development'),
+    PORT: z.coerce.number().int().positive().default(3000),
+    LOG_LEVEL: z
+      .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+      .default('info'),
+
+    // HTTP
+    /** Comma-separated browser origins (Light Admin, public tracking page). The mobile apps do not need CORS. */
+    CORS_ORIGINS: z
+      .string()
+      .default('')
+      .transform((value) =>
+        value
+          .split(',')
+          .map((origin) => origin.trim())
+          .filter(Boolean),
+      ),
+    /** Number of reverse proxies in front of the app, so client IPs are read correctly. */
+    TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+    /** Requests allowed per IP per 15 minutes. Nigerian mobile networks put many users behind one IP. */
+    RATE_LIMIT_MAX: z.coerce.number().int().positive().default(1000),
+
+    // Database (Neon PostgreSQL)
+    /** Used by the running app. On Neon, the pooled connection string (host contains `-pooler`). */
+    DATABASE_URL: postgresUrl,
+    /** Used by migrations. On Neon, the direct string. Falls back to DATABASE_URL. */
+    DATABASE_DIRECT_URL: postgresUrl.or(z.literal('')).default(''),
+    DB_POOL_SIZE: z.coerce.number().int().positive().default(10),
+
+    // Auth
+    JWT_SECRET: z.string().min(32).default(developmentJwtSecret),
+    JWT_ACCESS_TTL: duration.default('15m'),
+
+    // Email. With no SMTP_HOST nothing is sent; messages are logged in development.
+    SMTP_HOST: z.string().default(''),
+    SMTP_PORT: z.coerce.number().int().positive().default(587),
+    SMTP_USER: z.string().default(''),
+    SMTP_PASSWORD: z.string().default(''),
+    MAIL_FROM: z
+      .string()
+      .min(1)
+      .default('Light Express <no-reply@lightexpress.ng>'),
+  })
+  .superRefine((env, context) => {
+    if (env.NODE_ENV !== 'production') return;
+    if (!requiresTls(env.DATABASE_URL)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['DATABASE_URL'],
+        message: 'Production database connections must use sslmode=require',
+      });
+    }
+    if (env.JWT_SECRET === developmentJwtSecret) {
+      context.addIssue({
+        code: 'custom',
+        path: ['JWT_SECRET'],
+        message: 'A production JWT_SECRET must be explicitly configured',
+      });
+    }
+    if (!env.SMTP_HOST) {
+      context.addIssue({
+        code: 'custom',
+        path: ['SMTP_HOST'],
+        message:
+          'SMTP_HOST is required in production (sign-up codes are emailed)',
+      });
+    }
+  });
+
+export type Env = z.infer<typeof envSchema>;
+
+export function validateEnv(config: Record<string, unknown>): Env {
+  const result = envSchema.safeParse(config);
+  if (!result.success) {
+    const issues = result.error.issues
+      .map((issue) => `  - ${issue.path.join('.')}: ${issue.message}`)
+      .join('\n');
+    throw new Error(`Invalid environment configuration:\n${issues}`);
+  }
+  return result.data;
+}
