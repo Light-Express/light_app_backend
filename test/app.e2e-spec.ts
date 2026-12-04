@@ -17,7 +17,7 @@ import { CurrentUser } from '../src/common/decorators/current-user.decorator';
 import { HttpModule } from '../src/common/http.module';
 import type { RequestUser } from '../src/common/request-user';
 import { validateEnv } from '../src/config/env';
-import { AuthModule } from '../src/modules/auth/auth.module';
+import { TokenModule } from '../src/modules/auth/token.module';
 import { TokenService } from '../src/modules/auth/token.service';
 import { HealthController } from '../src/modules/health/health.controller';
 
@@ -69,7 +69,7 @@ describe('HTTP contract (e2e)', () => {
       imports: [
         ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
         HttpModule,
-        AuthModule,
+        TokenModule,
       ],
       controllers: [HealthController, ProbeController],
       providers: [

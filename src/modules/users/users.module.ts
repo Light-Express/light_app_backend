@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from './entities/user.entity';
+import { UsersService } from './users.service';
 
-/** Owns /me: profile, password and email change, theme, device token, account deletion. */
+/** The user record. Routes live in `account` (/me) and `auth`. */
 @Module({
   imports: [TypeOrmModule.forFeature([User])],
-  exports: [TypeOrmModule],
+  providers: [UsersService],
+  exports: [UsersService],
 })
 export class UsersModule {}

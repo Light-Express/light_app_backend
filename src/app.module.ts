@@ -5,6 +5,7 @@ import { loggerModule } from './common/logger.module';
 import { SecurityModule } from './common/security/security.module';
 import { validateEnv } from './config/env';
 import { DatabaseModule } from './database/database.module';
+import { AccountModule } from './modules/account/account.module';
 import { AddressesModule } from './modules/addresses/addresses.module';
 import { AppConfigModule } from './modules/app-config/app-config.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -44,6 +45,7 @@ import { WaitlistModule } from './modules/waitlist/waitlist.module';
     // Identity and account
     AuthModule,
     UsersModule,
+    AccountModule,
     AddressesModule,
 
     // Booking and delivery

@@ -43,6 +43,9 @@ export class User extends BaseEntity {
   @Column({ type: 'timestamptz', nullable: true })
   deletionScheduledFor: Date | null;
 
+  @Column({ type: 'varchar', length: 200, nullable: true, select: false })
+  deletionReason: string | null;
+
   @DeleteDateColumn({ type: 'timestamptz', nullable: true })
   deletedAt: Date | null;
 }

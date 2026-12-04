@@ -54,6 +54,8 @@ const envSchema = z
     // Auth
     JWT_SECRET: z.string().min(32).default(developmentJwtSecret),
     JWT_ACCESS_TTL: duration.default('15m'),
+    /** A session ends after this many days without a refresh. */
+    REFRESH_TTL_DAYS: z.coerce.number().int().positive().default(30),
 
     // Email. With no SMTP_HOST nothing is sent; messages are logged in development.
     SMTP_HOST: z.string().default(''),

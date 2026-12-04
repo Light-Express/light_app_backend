@@ -9,6 +9,7 @@ export interface Email {
   to: string;
   subject: string;
   html: string;
+  text: string;
 }
 
 @Injectable()
@@ -31,7 +32,7 @@ export class EmailService {
       this.config.get('NODE_ENV', { infer: true }) === 'development'
     ) {
       this.logger.log(
-        `Email not sent (no SMTP_HOST). To ${email.to}: ${email.subject} | ${email.html}`,
+        `Email not sent (no SMTP_HOST). To ${email.to}: ${email.text}`,
       );
     }
   }

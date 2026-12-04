@@ -9,7 +9,7 @@ const config = {
     ({ MAIL_FROM: 'from@x.ng', SMTP_HOST: 'smtp', NODE_ENV: 'test' })[key],
 } as unknown as ConfigService<never, true>;
 
-const email = { to: 'a@x.ng', subject: 'Hi', html: '<p>Hi</p>' };
+const email = { to: 'a@x.ng', subject: 'Hi', html: '<p>Hi</p>', text: 'Hi' };
 
 describe('EmailService', () => {
   it('sends from the configured address', async () => {

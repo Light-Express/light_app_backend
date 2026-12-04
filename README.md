@@ -4,8 +4,7 @@ The shared API for **Light Express** (customer app), **Light Rider** and **Light
 
 NestJS 12 · TypeScript (strict) · Neon PostgreSQL · TypeORM migrations · JWT · pino logs.
 
-> **Status:** architecture only. The foundations work (config, database, auth guards, error format, email,
-> health), and every product area has a module. The feature endpoints are not built yet: see
+> **Status:** authentication and `/me` are built. Other product areas are still empty modules: see
 > [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md).
 
 ## Quick start
@@ -38,10 +37,19 @@ API routes live under `/api/v1`. With no `SMTP_HOST`, emails are printed in the 
 
 The app never synchronizes the schema by itself.
 
+## Test the auth flow against a real database
+
+Give it an empty, throwaway database; without the variable that suite is skipped.
+
+```bash
+createdb light_express_test
+TEST_DATABASE_URL=postgresql://user:password@localhost:5432/light_express_test npm run test:e2e
+```
+
 ## Point the mobile app at it
 
 ```bash
-EXPO_PUBLIC_USE_MOCK_API=false
+EXPO_PUBLIC_USE_MOCK_API=true     # features not built here yet stay on dummy data; auth is always real
 EXPO_PUBLIC_API_URL=http://<your-machine-ip>:3000/api/v1
 EXPO_PUBLIC_WS_URL=http://<your-machine-ip>:3000
 ```
