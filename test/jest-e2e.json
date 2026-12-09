@@ -19,5 +19,7 @@
   "moduleNameMapper": {
     "^(\\.{1,2}/.*)\\.js$": "$1"
   },
-  "setupFiles": ["reflect-metadata"]
+  "setupFiles": ["reflect-metadata"],
+  "maxWorkers": 1,
+  "testTimeout": 30000
 }

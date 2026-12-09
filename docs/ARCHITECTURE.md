@@ -23,7 +23,8 @@ src/
 ├── config/             environment validation (zod). The app refuses to start on bad config.
 ├── database/           connection options, naming strategy, TypeORM CLI data source, migrations
 ├── domain/             statuses and enums shared with the apps. Plain TypeScript.
-├── common/             cross-cutting code: errors, filter, decorators, pagination, security, logging
+├── common/             cross-cutting code: errors, filter, decorators, pagination, security, logging, cache
+├── lib/                thin clients for external services (lib/redis.ts: Upstash Redis)
 └── modules/<name>/     one folder per product area
 ```
 
@@ -123,12 +124,13 @@ grace period (needs scheduled jobs), avatar upload (needs file storage), and cle
 2. Add entities, then `npm run migration:generate -- src/database/migrations/Name`, and review the SQL.
 3. Add DTOs, the service (with specs) and the controller.
 4. Match the mock's response shapes and error codes.
-5. `npm run typecheck && npm run lint && npm test && npm run test:e2e`, then update the contract's status.
+5. Document it for Swagger (see [API documentation](#api-documentation-swagger)).
+6. `npm run typecheck && npm run lint && npm test && npm run test:e2e`, then update the contract's status.
 
 ## Suggested build order
 
 1. ~~`auth`, `users`, `account`~~ (done)
-2. `app-config`, `content`, `addresses`, `places`
+2. ~~`app-config`, `content`~~ (done), `addresses`, `places`
 3. `pricing`, `promos`, `orders` (quote and create)
 4. `payments` (Paystack, webhook, saved cards)
 5. `riders`, `tracking`, `notifications`
@@ -146,9 +148,34 @@ Add each with the first feature that needs it.
 | File storage (avatars, package, proof-of-delivery and chat photos) | users, orders | S3-compatible storage behind a `storage` module |
 | Push notifications | notifications | Firebase Cloud Messaging |
 | Geocoding and driving distance | places, orders | OpenStreetMap-based (see the app's `docs/MAPS.md`) |
-| API documentation, CI pipeline | any | OpenAPI, GitHub Actions |
+| CI pipeline | any | GitHub Actions |
 
 OTP codes and sessions live in PostgreSQL, so auth does not need Redis.
+
+## API documentation (Swagger)
+
+Swagger UI is at `/docs` and the OpenAPI document at `/docs/openapi.json` (outside `/api/v1`). It is on by default
+and off in production unless `SWAGGER_ENABLED=true`. Decorators are written by hand (no CLI plugin), so the document
+is the same under `nest start` and in tests. `test/openapi.e2e-spec.ts` checks the rules below.
+
+- **Every property declares its `type`** (`type: Number`, `type: Boolean`, `enum: …`, or a DTO class). An untyped
+  property appears in Swagger UI as a string, which then sends `"5"` instead of `5` and fails validation.
+  The shared field decorators in `common/dto/fields.ts` already do this; pass `{ required: false }` when optional.
+- Query and path parameters are always strings on the wire (in every client). Convert them in the query DTO with
+  `@ToNumber()` / `@ToBoolean()` before `@IsNumber()` / `@IsBoolean()`. The global pipe does no implicit conversion
+  on purpose (`"false"` would become `true`).
+- Responses: a `*Dto` class per response shape that `implements` the service's type, used in `@ApiOkResponse` /
+  `@ApiCreatedResponse`. Errors: `@ApiErrors({ 409: ['EMAIL_TAKEN'] })` from `common/swagger/api-error.ts`.
+- Each controller has `@ApiTags`, each route `@ApiOperation({ summary })`. `@Public()` and `@OptionalAuth()`
+  set the Swagger security themselves; everything else shows the Bearer lock.
+
+## Cache (Upstash Redis)
+
+`CacheService` (`common/cache`, global) stores JSON in Upstash Redis over REST (`lib/redis.ts`), with keys
+prefixed `le:<NODE_ENV>:` so environments can share a database. A Redis error or 1.5 s timeout is logged and
+treated as a miss, so the caller falls back to PostgreSQL. Without `UPSTASH_REDIS_REST_URL` and
+`UPSTASH_REDIS_REST_TOKEN` caching is off (both are required in production). Current users: `AppSettingsService`
+(`app-settings`, 60 s). The TCP `REDIS_URL` of the same database is kept for BullMQ jobs.
 
 ## Open questions
 
