@@ -11,20 +11,20 @@ Status: ⬜ not built · ✅ built.
 | Module | Method and path | Access | Notes | Status |
 | --- | --- | --- | --- | --- |
 | health | `GET /health` (no prefix) | Public | Database ping | ✅ |
-| auth | `POST /auth/register` | Public | `EMAIL_TAKEN` | ⬜ |
-| auth | `POST /auth/verify-email` | Optional | Token required when `purpose: CHANGE_EMAIL`; returns a session | ⬜ |
-| auth | `POST /auth/otp/resend` | Public | 60 s cooldown | ⬜ |
-| auth | `POST /auth/login` | Public | `INVALID_CREDENTIALS`, `EMAIL_NOT_VERIFIED` (sends a new code) | ⬜ |
-| auth | `POST /auth/login/otp/request` | Public | Same answer whether or not the account exists | ⬜ |
-| auth | `POST /auth/login/otp/verify` | Public | OTP: 10 min, 5 tries, 15 min lock | ⬜ |
-| auth | `POST /auth/password/forgot` | Public | Same privacy rule | ⬜ |
-| auth | `POST /auth/password/reset` | Public | Revokes all sessions | ⬜ |
-| auth | `POST /auth/refresh` | Public | Rotates the refresh token; `INVALID_REFRESH` | ⬜ |
-| auth | `POST /auth/logout` | User | `scope: DEVICE \| ALL` | ⬜ |
-| users | `GET /me` | User | | ⬜ |
-| users | `PATCH /me` | User | Profile, avatar, password, `newEmail`, `themePref`, `cancelDeletion` | ⬜ |
-| users | `DELETE /me` | User | 30-day grace; blocked with an active order | ⬜ |
-| users | `POST /me/device-token` | User | | ⬜ |
+| auth | `POST /auth/register` | Public | `EMAIL_TAKEN` | ✅ |
+| auth | `POST /auth/verify-email` | Optional | Token required when `purpose: CHANGE_EMAIL`; returns a session | ✅ |
+| auth | `POST /auth/otp/resend` | Optional | Token required for `CHANGE_EMAIL`; 60 s cooldown | ✅ |
+| auth | `POST /auth/login` | Public | `INVALID_CREDENTIALS`, `EMAIL_NOT_VERIFIED` (sends a new code) | ✅ |
+| auth | `POST /auth/login/otp/request` | Public | Same answer whether or not the account exists | ✅ |
+| auth | `POST /auth/login/otp/verify` | Public | OTP: 10 min, 5 tries, 15 min lock | ✅ |
+| auth | `POST /auth/password/forgot` | Public | Same privacy rule | ✅ |
+| auth | `POST /auth/password/reset` | Public | Revokes all sessions | ✅ |
+| auth | `POST /auth/refresh` | Public | Rotates the refresh token; `INVALID_REFRESH` | ✅ |
+| auth | `POST /auth/logout` | User | `scope: DEVICE \| ALL` | ✅ |
+| account | `GET /me` | User | | ✅ |
+| account | `PATCH /me` | User | Profile, password, `newEmail`, `themePref`, `cancelDeletion`. Avatar upload not yet (`UPLOADS_UNAVAILABLE`) | ✅ |
+| account | `DELETE /me` | User | 30-day grace. Active-order block and erasure still to come | ✅ |
+| account | `POST /me/device-token` | User | | ⬜ |
 | addresses | `GET, POST /me/addresses` | User | | ⬜ |
 | addresses | `PATCH, DELETE /me/addresses/:id` | User | | ⬜ |
 | app-config | `GET /app/config` | Public | Version, flags, service area, hours, support | ⬜ |

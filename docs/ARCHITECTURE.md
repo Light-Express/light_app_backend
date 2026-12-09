@@ -61,6 +61,7 @@ pricing        → subscriptions (plan rates), app-config
 subscriptions  → credit, payments, notifications
 tracking       → orders
 auth           → users, email
+account        → auth, users
 ```
 
 A payment result has to flow back to `orders` and `subscriptions`. `payments` must not import them (that is a
@@ -76,6 +77,7 @@ cycle): it publishes a "payment verified" event that they handle.
 | Error codes | `common/errors/error-codes.ts`. The app branches on them. Throw `AppException`. |
 | Validation | `422 VALIDATION_ERROR` with `details.fields[]`. Unknown properties are rejected. |
 | Auth | `Authorization: Bearer <access token>`. Access 15 min, refresh 30 days, refresh tokens rotate. |
+| Revocation | Logout and password changes end refresh tokens at once. An access token already issued lasts up to 15 min. |
 | `401` | `TOKEN_EXPIRED` or `UNAUTHORIZED`. The app then calls `/auth/refresh` once. |
 | Route access | Protected by default. Opt out with `@Public()` or `@OptionalAuth()`; narrow with `@Roles()`. |
 | Paging | `?page=1` returns `{ items, page, hasMore }` (`common/pagination`). |
@@ -102,6 +104,19 @@ cycle): it publishes a "payment verified" event that they handle.
 - Prices, distances and totals are always computed on the server.
 - Secrets: hash passwords, OTP codes and refresh tokens (`SecurityService`). Never log them.
 
+## Authentication
+
+| Rule | Behaviour |
+| --- | --- |
+| Emailed codes | 6 digits, 10 minutes, 60 s between sends, 5 wrong tries then a 15-minute lock (`otp.service.ts`) |
+| Privacy | Login-code and reset requests answer the same for unknown emails, and lock the same way |
+| Refresh tokens | Rotate on each use. The replaced one works for 30 s (lost response); older reuse ends the session |
+| Rate limits | 10 failed logins per IP and email, 30 email-sending requests per IP, per 15 minutes |
+| Limits of this | Rate-limit counters live in memory (one server instance). Move them to Redis before scaling out |
+
+Still owed: refuse account deletion during an active order (needs `orders`), erase accounts after the 30-day
+grace period (needs scheduled jobs), avatar upload (needs file storage), and cleanup of old sessions and codes.
+
 ## Building a module
 
 1. Read its rows in [`API_CONTRACT.md`](API_CONTRACT.md), the app's `*.api.ts` and its `*.mock.ts`.
@@ -112,7 +127,7 @@ cycle): it publishes a "payment verified" event that they handle.
 
 ## Suggested build order
 
-1. `auth` + `users` (register, OTP, logins, sessions, `/me`)
+1. ~~`auth`, `users`, `account`~~ (done)
 2. `app-config`, `content`, `addresses`, `places`
 3. `pricing`, `promos`, `orders` (quote and create)
 4. `payments` (Paystack, webhook, saved cards)
@@ -133,8 +148,7 @@ Add each with the first feature that needs it.
 | Geocoding and driving distance | places, orders | OpenStreetMap-based (see the app's `docs/MAPS.md`) |
 | API documentation, CI pipeline | any | OpenAPI, GitHub Actions |
 
-OTP codes and sessions can live in PostgreSQL (the PRD's `OtpCode` and `Session` entities), so auth does not
-need Redis.
+OTP codes and sessions live in PostgreSQL, so auth does not need Redis.
 
 ## Open questions
 
@@ -154,3 +168,5 @@ The app and the PRD differ. The "assumed" column is what the architecture follow
 
 Also unconfirmed: endpoints the PRD never lists (the app's docs mark them as assumptions), whether a cancelled
 plan keeps its credit until the period ends, and the Light Rider and Light Admin APIs, which have no spec here.
+
+The detailed build plan, module specs and cross-module contracts are in [`BACKEND_PLAN.md`](BACKEND_PLAN.md).

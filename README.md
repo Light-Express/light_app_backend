@@ -58,3 +58,4 @@ EXPO_PUBLIC_WS_URL=http://<your-machine-ip>:3000
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): layout, rules, how to build a module, decisions and open questions.
 - [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md): every endpoint, which module owns it, and its status.
+- [`docs/BACKEND_PLAN.md`](docs/BACKEND_PLAN.md): the plan for the remaining backend, with one spec per module in [`docs/modules/`](docs/modules/) and a [prompt template](docs/modules/AGENT_PROMPT.md) for the building agent.
