@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { CacheModule } from './common/cache/cache.module';
 import { HttpModule } from './common/http.module';
 import { loggerModule } from './common/logger.module';
 import { SecurityModule } from './common/security/security.module';
@@ -39,6 +40,7 @@ import { WaitlistModule } from './modules/waitlist/waitlist.module';
     HttpModule,
     SecurityModule,
     DatabaseModule,
+    CacheModule,
     EmailModule,
     HealthModule,
 

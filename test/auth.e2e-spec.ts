@@ -5,10 +5,12 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { initializeTransactionalContext } from 'typeorm-transactional';
 import { configureApp } from '../src/app.setup';
+import { migrateTestDatabase } from './support/database';
 
 /**
- * The whole auth flow against a real PostgreSQL. Runs only when TEST_DATABASE_URL points at an
- * EMPTY, THROWAWAY database: its tables are dropped. It never uses DATABASE_URL from .env.
+ * The whole auth flow against a real PostgreSQL. Runs only when TEST_DATABASE_URL is set; it
+ * applies pending migrations and leaves test users (random @example.com emails) behind, so use a
+ * development database, never production. It never uses DATABASE_URL from .env.
  */
 const testUrl = process.env.TEST_DATABASE_URL;
 const suite = testUrl ? describe : describe.skip;
@@ -47,35 +49,11 @@ suite('auth flow (e2e, real database)', () => {
     app.get(DataSource).query('UPDATE otp_codes SET last_sent_at = NULL');
 
   beforeAll(async () => {
-    Object.assign(process.env, {
-      NODE_ENV: 'test',
-      LOG_LEVEL: 'silent',
-      DATABASE_URL: testUrl,
-      DATABASE_DIRECT_URL: '',
-      SMTP_HOST: '',
-    });
+    await migrateTestDatabase(testUrl!);
     initializeTransactionalContext();
     const { AppModule } = await import('../src/app.module.js');
     const { EMAIL_TRANSPORT } =
       await import('../src/modules/email/email.service.js');
-    const { CreateUsersTable1796410600451 } =
-      await import('../src/database/migrations/1796410600451-CreateUsersTable.js');
-    const { CreateAuthTables1796413429877 } =
-      await import('../src/database/migrations/1796413429877-CreateAuthTables.js');
-    const { databaseOptions } =
-      await import('../src/database/database.options.js');
-    const { validateEnv } = await import('../src/config/env.js');
-
-    const migrator = new DataSource({
-      ...databaseOptions(validateEnv(process.env)),
-      migrations: [
-        CreateUsersTable1796410600451,
-        CreateAuthTables1796413429877,
-      ],
-    });
-    await migrator.initialize();
-    await migrator.runMigrations();
-    await migrator.destroy();
 
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(EMAIL_TRANSPORT)

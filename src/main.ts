@@ -4,7 +4,8 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Logger } from 'nestjs-pino';
 import { initializeTransactionalContext } from 'typeorm-transactional';
 import { configureApp } from './app.setup';
-import type { Env } from './config/env';
+import { setupSwagger } from './common/swagger/swagger';
+import { type Env, swaggerEnabled } from './config/env';
 
 async function bootstrap(): Promise<void> {
   // Must run before any module that uses @Transactional() is imported.
@@ -18,6 +19,14 @@ async function bootstrap(): Promise<void> {
   app.useLogger(app.get(Logger));
   configureApp(app);
   const config = app.get<ConfigService<Env, true>>(ConfigService);
+  if (
+    swaggerEnabled({
+      NODE_ENV: config.get('NODE_ENV', { infer: true }),
+      SWAGGER_ENABLED: config.get('SWAGGER_ENABLED', { infer: true }),
+    })
+  ) {
+    setupSwagger(app);
+  }
   await app.listen(config.get('PORT', { infer: true }));
 }
 

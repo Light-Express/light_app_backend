@@ -23,6 +23,7 @@ A local PostgreSQL also works: set `DATABASE_URL=postgresql://user:password@loca
 and leave `DATABASE_DIRECT_URL` empty.
 
 API routes live under `/api/v1`. With no `SMTP_HOST`, emails are printed in the development log.
+API docs: Swagger UI at http://localhost:3000/docs (JSON at `/docs/openapi.json`); off in production unless `SWAGGER_ENABLED=true`.
 
 ## Scripts
 

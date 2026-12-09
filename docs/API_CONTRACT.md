@@ -27,7 +27,7 @@ Status: ⬜ not built · ✅ built.
 | account | `POST /me/device-token` | User | | ⬜ |
 | addresses | `GET, POST /me/addresses` | User | | ⬜ |
 | addresses | `PATCH, DELETE /me/addresses/:id` | User | | ⬜ |
-| app-config | `GET /app/config` | Public | Version, flags, service area, hours, support | ⬜ |
+| app-config | `GET /app/config` | Public | Version, flags, service area, hours, support. `Cache-Control: public, max-age=60` | ✅ |
 | pricing | `GET /pricing/config` | Optional | Subscribers get plan rates and `appliedPlan` | ⬜ |
 | places | `GET /places/autocomplete` | User | Uyo only; returns coordinates | ⬜ |
 | places | `GET /places/reverse` | User | | ⬜ |
@@ -56,7 +56,7 @@ Status: ⬜ not built · ✅ built.
 | notifications | `GET, PATCH /me/notification-preferences` | User | Order updates always on | ⬜ |
 | support | `GET, POST /support/tickets` | User | Replies included | ⬜ |
 | support | `GET, POST /support/chat` | User | Text and/or image, max 5 MB | ⬜ |
-| content | `GET /content/faqs`, `GET /content/legal` | Public | | ⬜ |
+| content | `GET /content/faqs`, `GET /content/legal` | Public | FAQs are a bare array. Legal text is a draft for legal review | ✅ |
 | referrals | `GET /referrals/summary`, `GET /referrals` | User | `status=ACTIVATED\|PENDING` | ⬜ |
 | waitlist | `POST /waitlist` | User | `{ service, subscribed }`; returns the user | ⬜ |
 

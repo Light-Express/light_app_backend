@@ -66,6 +66,19 @@ const envSchema = z
       .string()
       .min(1)
       .default('Light Express <no-reply@lightexpress.ng>'),
+
+    // API docs at /docs. Defaults to on, except in production.
+    SWAGGER_ENABLED: z
+      .enum(['true', 'false', ''])
+      .optional()
+      .transform((value) => (value ? value === 'true' : undefined)),
+
+    // Upstash Redis (REST), used for caching. Without both, caching is off outside production.
+    UPSTASH_REDIS_REST_URL: z
+      .url({ protocol: /^https$/, error: 'Use the https:// REST URL' })
+      .or(z.literal(''))
+      .default(''),
+    UPSTASH_REDIS_REST_TOKEN: z.string().default(''),
   })
   .superRefine((env, context) => {
     if (env.NODE_ENV !== 'production') return;
@@ -91,9 +104,22 @@ const envSchema = z
           'SMTP_HOST is required in production (sign-up codes are emailed)',
       });
     }
+    if (!env.UPSTASH_REDIS_REST_URL || !env.UPSTASH_REDIS_REST_TOKEN) {
+      context.addIssue({
+        code: 'custom',
+        path: ['UPSTASH_REDIS_REST_URL'],
+        message:
+          'UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are required in production',
+      });
+    }
   });
 
 export type Env = z.infer<typeof envSchema>;
+
+/** Swagger UI is served unless switched off; in production it must be switched on explicitly. */
+export const swaggerEnabled = (
+  env: Pick<Env, 'NODE_ENV' | 'SWAGGER_ENABLED'>,
+) => env.SWAGGER_ENABLED ?? env.NODE_ENV !== 'production';
 
 export function validateEnv(config: Record<string, unknown>): Env {
   const result = envSchema.safeParse(config);

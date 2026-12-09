@@ -1,4 +1,4 @@
-import { validateEnv } from './env';
+import { swaggerEnabled, validateEnv } from './env';
 
 const base = {
   DATABASE_URL: 'postgresql://user:pass@localhost:5432/light_express',
@@ -32,7 +32,23 @@ describe('validateEnv', () => {
 
   it('refuses unsafe production settings', () => {
     expect(() => validateEnv({ ...base, NODE_ENV: 'production' })).toThrow(
-      /DATABASE_URL[\s\S]*JWT_SECRET[\s\S]*SMTP_HOST/,
+      /DATABASE_URL[\s\S]*JWT_SECRET[\s\S]*SMTP_HOST[\s\S]*UPSTASH_REDIS_REST_URL/,
     );
+  });
+
+  it('serves API docs by default except in production', () => {
+    expect(swaggerEnabled(validateEnv(base))).toBe(true);
+    expect(swaggerEnabled(validateEnv({ ...base, SWAGGER_ENABLED: '' }))).toBe(
+      true,
+    );
+    expect(
+      swaggerEnabled({ NODE_ENV: 'production', SWAGGER_ENABLED: undefined }),
+    ).toBe(false);
+    expect(
+      swaggerEnabled(validateEnv({ ...base, SWAGGER_ENABLED: 'false' })),
+    ).toBe(false);
+    expect(
+      swaggerEnabled({ NODE_ENV: 'production', SWAGGER_ENABLED: true }),
+    ).toBe(true);
   });
 });

@@ -12,6 +12,7 @@ This is the master plan for finishing the Light Express backend. **Start here**,
 | Users + account (`GET/PATCH/DELETE /me`) | `src/modules/users`, `src/modules/account` |
 | Email service (log only without `SMTP_HOST`) | `src/modules/email` |
 | Enums/constants mirroring the app | `src/domain/` |
+| App config (`/app/config`, `AppSettingsService`) and content (FAQs, legal) | `src/modules/app-config`, `src/modules/content` |
 
 Everything else is an **empty module folder** (they already exist and are already imported in `app.module.ts`).
 
@@ -50,6 +51,7 @@ When documents disagree, follow this order:
 - Uploads are `multipart/form-data` with a JSON string part named `payload` plus file parts (see `files` handling in the
   app's `shared/utils/upload.ts`). Max image 5 MB; accept jpeg/png/webp.
 - `x-request-id` is already handled.
+- Every endpoint is documented for Swagger (`/docs`); follow the rules in `ARCHITECTURE.md` → API documentation.
 
 **Data**
 - Postgres via TypeORM **migrations only** (`npm run migration:generate`, never `synchronize`). One entity per table, UUID
