@@ -1,8 +1,8 @@
 import { Controller, Get, Header } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiTags } from '@nestjs/swagger';
 import { Public } from '../../common/decorators/auth.decorators';
+import { ApiGetLegal, ApiListFaqs } from './content.docs';
 import { ContentService } from './content.service';
-import { FaqDto, LegalDto } from './dto/content.response';
 
 @ApiTags('content')
 @Controller('content')
@@ -13,8 +13,7 @@ export class ContentController {
   @Get('faqs')
   @Public()
   @Header('Cache-Control', 'public, max-age=60')
-  @ApiOperation({ summary: 'Published FAQs, in display order' })
-  @ApiOkResponse({ type: FaqDto, isArray: true })
+  @ApiListFaqs()
   faqs() {
     return this.content.listFaqs();
   }
@@ -22,8 +21,7 @@ export class ContentController {
   @Get('legal')
   @Public()
   @Header('Cache-Control', 'public, max-age=60')
-  @ApiOperation({ summary: 'Terms of Service and Privacy Policy' })
-  @ApiOkResponse({ type: LegalDto })
+  @ApiGetLegal()
   legal() {
     return this.content.legal();
   }

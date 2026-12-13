@@ -9,15 +9,22 @@ const config = {
     ({ MAIL_FROM: 'from@x.ng', SMTP_HOST: 'smtp', NODE_ENV: 'test' })[key],
 } as unknown as ConfigService<never, true>;
 
-const email = { to: 'a@x.ng', subject: 'Hi', html: '<p>Hi</p>', text: 'Hi' };
+const content = { subject: 'Hi', html: '<p>Hi</p>', text: 'Hi' };
 
 describe('EmailService', () => {
   it('sends from the configured address', async () => {
     const sendMail = jest.fn(() => Promise.resolve({}));
     await new EmailService({ sendMail } as unknown as Transporter, config).send(
-      email,
+      'a@x.ng',
+      content,
     );
-    expect(sendMail).toHaveBeenCalledWith({ from: 'from@x.ng', ...email });
+    expect(sendMail).toHaveBeenCalledWith({
+      from: 'from@x.ng',
+      to: 'a@x.ng',
+      subject: 'Hi',
+      html: '<p>Hi</p>',
+      text: 'Hi',
+    });
   });
 
   it('logs a queued failure instead of throwing', async () => {
@@ -26,7 +33,8 @@ describe('EmailService', () => {
       .mockImplementation(() => undefined);
     const sendMail = jest.fn(() => Promise.reject(new Error('down')));
     new EmailService({ sendMail } as unknown as Transporter, config).queue(
-      email,
+      'a@x.ng',
+      content,
     );
     await new Promise((resolve) => setImmediate(resolve));
     expect(logged).toHaveBeenCalled();

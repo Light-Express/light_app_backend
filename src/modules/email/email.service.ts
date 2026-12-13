@@ -2,15 +2,9 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Transporter } from 'nodemailer';
 import type { Env } from '../../config/env';
+import type { EmailContent } from './email.types';
 
 export const EMAIL_TRANSPORT = Symbol('EMAIL_TRANSPORT');
-
-export interface Email {
-  to: string;
-  subject: string;
-  html: string;
-  text: string;
-}
 
 @Injectable()
 export class EmailService {
@@ -21,10 +15,13 @@ export class EmailService {
     private readonly config: ConfigService<Env, true>,
   ) {}
 
-  async send(email: Email): Promise<void> {
+  async send(to: string, content: EmailContent): Promise<void> {
     await this.transporter.sendMail({
       from: this.config.get('MAIL_FROM', { infer: true }),
-      ...email,
+      to,
+      subject: content.subject,
+      html: content.html,
+      text: content.text,
     });
     // Without SMTP, print the message so developers can read OTP codes.
     if (
@@ -32,16 +29,16 @@ export class EmailService {
       this.config.get('NODE_ENV', { infer: true }) === 'development'
     ) {
       this.logger.log(
-        `Email not sent (no SMTP_HOST). To ${email.to}: ${email.text}`,
+        `Email not sent (no SMTP_HOST). To ${to}: ${content.text}`,
       );
     }
   }
 
   /** Fire and forget: the request does not wait, and a failure is logged. */
-  queue(email: Email): void {
-    void this.send(email).catch((error: unknown) => {
+  queue(to: string, content: EmailContent): void {
+    void this.send(to, content).catch((error: unknown) => {
       this.logger.error(
-        `Failed to send "${email.subject}"`,
+        `Failed to send "${content.subject}"`,
         error instanceof Error ? error.stack : String(error),
       );
     });

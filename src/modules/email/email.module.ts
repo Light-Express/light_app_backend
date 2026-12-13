@@ -12,12 +12,15 @@ import { EMAIL_TRANSPORT, EmailService } from './email.service';
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => {
         const host = config.get('SMTP_HOST', { infer: true });
-        if (!host) return nodemailer.createTransport({ jsonTransport: true });
+        // No SMTP: nothing leaves the process, so there is no protocol to secure.
+        if (!host) return nodemailer.createTransport({ jsonTransport: true }); // NOSONAR
         const port = config.get('SMTP_PORT', { infer: true });
         return nodemailer.createTransport({
           host,
           port,
+          // 465 is TLS from the start; other ports must upgrade with STARTTLS or fail.
           secure: port === 465,
+          requireTLS: true,
           auth: {
             user: config.get('SMTP_USER', { infer: true }),
             pass: config.get('SMTP_PASSWORD', { infer: true }),

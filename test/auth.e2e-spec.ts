@@ -15,6 +15,9 @@ import { migrateTestDatabase } from './support/database';
 const testUrl = process.env.TEST_DATABASE_URL;
 const suite = testUrl ? describe : describe.skip;
 
+/** Any 6-digit code other than the one given. */
+const wrong = (code: string) => (code === '000000' ? '111111' : '000000');
+
 suite('auth flow (e2e, real database)', () => {
   let app: NestExpressApplication;
   const inbox: { to: string; text: string }[] = [];
@@ -37,13 +40,10 @@ suite('auth flow (e2e, real database)', () => {
   /** The latest code emailed to an address. */
   const codeFor = async (to: string) => {
     await new Promise((resolve) => setTimeout(resolve, 20));
-    const mail = inbox
-      .filter((m) => m.to === to && /\d{6}/.test(m.text))
-      .at(-1);
+    const mail = inbox.findLast((m) => m.to === to && /\d{6}/.test(m.text));
     if (!mail) throw new Error(`No code was emailed to ${to}`);
     return /\d{6}/.exec(mail.text)![0];
   };
-  const wrong = (code: string) => (code === '000000' ? '111111' : '000000');
   /** Lets the next code be sent without waiting a minute. */
   const skipCooldown = () =>
     app.get(DataSource).query('UPDATE otp_codes SET last_sent_at = NULL');

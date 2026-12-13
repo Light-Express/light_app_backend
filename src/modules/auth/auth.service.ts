@@ -7,7 +7,7 @@ import type { OtpPurpose } from '../../domain';
 import { EmailService } from '../email/email.service';
 import { emailChangedEmail, welcomeEmail } from '../email/email.templates';
 import type { User } from '../users/entities/user.entity';
-import { toUserResponse, type UserResponse } from '../users/user.response';
+import { toUserResponse } from '../users/user.response';
 import { UsersService } from '../users/users.service';
 import type {
   LoginDto,
@@ -16,15 +16,9 @@ import type {
   VerifyEmailDto,
 } from './dto/auth.dto';
 import { otpCooldown, otpLocked, OtpService } from './otp.service';
-import { IssuedSession, SessionService } from './session.service';
+import type { AuthSession, IssuedSession, Tokens } from './auth.types';
+import { SessionService } from './session.service';
 import { TokenService } from './token.service';
-
-export interface Tokens {
-  accessToken: string;
-  refreshToken: string;
-}
-
-export type AuthSession = Tokens & { user: UserResponse };
 
 /** Identical whether or not the account exists. */
 const SENT = { message: 'If an account exists, we sent a code' };
@@ -76,7 +70,7 @@ export class AuthService {
     const userId = await this.otp.verify(input.email, 'VERIFY', input.code);
     await this.users.update(userId, { emailVerifiedAt: new Date() });
     const user = await this.users.getById(userId);
-    this.email.queue({ to: user.email, ...welcomeEmail(user.fullName) });
+    this.email.queue(user.email, welcomeEmail(user.fullName));
     return this.startSession(user, device);
   }
 
@@ -190,12 +184,9 @@ export class AuthService {
     if (!session) throw new UnauthorizedException('Please sign in again.');
     const before = await this.users.getById(actor.id);
     await this.users.changeEmail(actor.id, newEmail);
-    this.email.queue({ to: before.email, ...emailChangedEmail(newEmail) });
+    this.email.queue(before.email, emailChangedEmail(newEmail));
     const user = await this.users.getById(actor.id);
-    return {
-      ...(await this.tokensFor(user, session)),
-      user: toUserResponse(user),
-    };
+    return this.sessionResponse(user, session);
   }
 
   private async sendIfEligible(
@@ -224,10 +215,15 @@ export class AuthService {
     device?: string,
   ): Promise<AuthSession> {
     const session = await this.sessions.create(user.id, device);
-    return {
-      ...(await this.tokensFor(user, session)),
-      user: toUserResponse(user),
-    };
+    return this.sessionResponse(user, session);
+  }
+
+  private async sessionResponse(
+    user: User,
+    session: IssuedSession,
+  ): Promise<AuthSession> {
+    const { accessToken, refreshToken } = await this.tokensFor(user, session);
+    return { accessToken, refreshToken, user: toUserResponse(user) };
   }
 
   private async tokensFor(user: User, session: IssuedSession): Promise<Tokens> {

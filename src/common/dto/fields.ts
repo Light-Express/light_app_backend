@@ -132,6 +132,8 @@ export const ToNumber = () =>
 
 /** "true"/"false" in a query string → boolean. Anything else is left for validation to reject. */
 export const ToBoolean = () =>
-  Transform(({ value }: { value: unknown }) =>
-    value === 'true' ? true : value === 'false' ? false : value,
-  );
+  Transform(({ value }: { value: unknown }) => {
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+    return value;
+  });

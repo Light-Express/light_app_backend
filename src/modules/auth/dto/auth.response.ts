@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { UserResponseDto } from '../../users/user.response';
-import type { AuthSession, Tokens } from '../auth.service';
+import type { AuthSession, Tokens } from '../auth.types';
 
 /** OpenAPI schemas for the auth responses. `implements` keeps them in step with the service types. */
 export class TokensDto implements Tokens {

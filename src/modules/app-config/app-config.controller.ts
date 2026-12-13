@@ -1,8 +1,8 @@
 import { Controller, Get, Header } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiTags } from '@nestjs/swagger';
 import { Public } from '../../common/decorators/auth.decorators';
+import { ApiGetAppConfig } from './app-config.docs';
 import { AppSettingsService } from './app-settings.service';
-import { AppConfigDto } from './dto/app-config.response';
 
 @ApiTags('app-config')
 @Controller('app')
@@ -12,12 +12,7 @@ export class AppConfigController {
   @Get('config')
   @Public()
   @Header('Cache-Control', 'public, max-age=60')
-  @ApiOperation({
-    summary: 'Start-up config',
-    description:
-      'Minimum app version, feature flags, service area, operating hours and support contacts. Cacheable for 60 s.',
-  })
-  @ApiOkResponse({ type: AppConfigDto })
+  @ApiGetAppConfig()
   config() {
     return this.settings.appConfig();
   }

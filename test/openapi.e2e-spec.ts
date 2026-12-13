@@ -39,6 +39,8 @@ suite('OpenAPI document (e2e)', () => {
         op,
       })),
     );
+  const security = (route: string) =>
+    operations().find((o) => o.route === route)?.op.security;
 
   beforeAll(async () => {
     await migrateTestDatabase(testUrl!);
@@ -98,8 +100,6 @@ suite('OpenAPI document (e2e)', () => {
 
   it('marks public, optional and protected routes like the auth guard does', () => {
     expect(doc.security).toEqual([{ bearer: [] }]);
-    const security = (route: string) =>
-      operations().find((o) => o.route === route)?.op.security;
     expect(security('POST /api/v1/auth/login')).toEqual([{}]);
     expect(security('GET /api/v1/app/config')).toEqual([{}]);
     expect(security('POST /api/v1/auth/verify-email')).toEqual([

@@ -33,11 +33,9 @@ export class AppSettingsService {
 
   /** GET /app/config. A disabled or missing banner is left out, as the app expects. */
   async appConfig(): Promise<AppConfig> {
-    const { promoBanner, ...rest } = await this.all();
-    return {
-      ...rest,
-      ...(rest.featureFlags.promoBanner && promoBanner ? { promoBanner } : {}),
-    };
+    const { promoBanner, ...config } = await this.all();
+    const showBanner = config.featureFlags.promoBanner && promoBanner;
+    return showBanner ? { ...config, promoBanner } : config;
   }
 
   /** Forget the cached settings on every instance, e.g. after an admin edit. */

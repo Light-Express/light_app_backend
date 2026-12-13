@@ -7,6 +7,7 @@ import { AuthService } from '../auth/auth.service';
 import { SessionService } from '../auth/session.service';
 import { toUserResponse } from '../users/user.response';
 import { UsersService } from '../users/users.service';
+import type { UserChanges } from '../users/users.types';
 import type { DeleteMeDto, UpdateMeDto } from './dto/account.dto';
 
 export const DELETION_GRACE_DAYS = 30;
@@ -42,14 +43,12 @@ export class AccountService {
       return { ok: true };
     }
     const { fullName, phone, themePref, cancelDeletion } = changes;
-    await this.users.update(actor.id, {
-      ...(fullName !== undefined ? { fullName } : {}),
-      ...(phone !== undefined ? { phone } : {}),
-      ...(themePref !== undefined ? { themePref } : {}),
-      ...(cancelDeletion
-        ? { deletionScheduledFor: null, deletionReason: null }
-        : {}),
-    });
+    const profile: UserChanges = { fullName, phone, themePref };
+    if (cancelDeletion) {
+      profile.deletionScheduledFor = null;
+      profile.deletionReason = null;
+    }
+    await this.users.update(actor.id, profile);
     return this.me(actor.id);
   }
 

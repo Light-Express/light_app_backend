@@ -50,7 +50,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
           code: data.code ?? codeByStatus[status] ?? ErrorCode.INTERNAL_ERROR,
           message:
             typeof data.message === 'string' ? data.message : exception.message,
-          ...(data.details ? { details: data.details } : {}),
+          // Left out of the JSON when undefined.
+          details: data.details,
         },
       };
     }
