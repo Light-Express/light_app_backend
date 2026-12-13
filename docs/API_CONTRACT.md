@@ -29,8 +29,8 @@ Status: ⬜ not built · ✅ built.
 | addresses | `PATCH, DELETE /me/addresses/:id` | User | Another user's id → `NOT_FOUND`. DELETE is idempotent (204) | ✅ |
 | app-config | `GET /app/config` | Public | Version, flags, service area, hours, support. `Cache-Control: public, max-age=60` | ✅ |
 | pricing | `GET /pricing/config` | Optional | Subscribers get plan rates and `appliedPlan` | ⬜ |
-| places | `GET /places/autocomplete` | User | Uyo only; returns coordinates | ⬜ |
-| places | `GET /places/reverse` | User | | ⬜ |
+| places | `GET /places/autocomplete` | User | Uyo only; returns coordinates. Never errors on provider failure (`predictions: []`). 30/min per user | ✅ |
+| places | `GET /places/reverse` | User | Falls back to `Pinned location (lat, lng)`. 30/min per user | ✅ |
 | orders | `POST /orders/quote` | User | Nearest-first; valid 10 min; `OUT_OF_SERVICE_AREA`, `DROP_SAME_AS_PICKUP`, `MAX_DROPS_EXCEEDED` | ⬜ |
 | orders | `POST /orders` | User | Multipart with photo; payment `PAYSTACK \| SAVED_CARD \| PAY_ON_DELIVERY \| CREDIT`; `QUOTE_EXPIRED` | ⬜ |
 | orders | `GET /orders`, `GET /orders/:id` | User | `tab=active\|all\|scheduled\|completed\|cancelled`, paged | ⬜ |
