@@ -130,7 +130,7 @@ grace period (needs scheduled jobs), avatar upload (needs file storage), and cle
 ## Suggested build order
 
 1. ~~`auth`, `users`, `account`~~ (done)
-2. ~~`app-config`, `content`~~ (done), `addresses`, `places`
+2. ~~`app-config`, `content`, `addresses`~~ (done), `places`
 3. `pricing`, `promos`, `orders` (quote and create)
 4. `payments` (Paystack, webhook, saved cards)
 5. `riders`, `tracking`, `notifications`
