@@ -6,7 +6,7 @@ export interface UpstashCredentials {
 }
 
 /** How long one Redis call may take before the caller falls back to the database. */
-export const REDIS_TIMEOUT_MS = 1_500;
+export const REDIS_TIMEOUT_MS = 1500;
 
 /**
  * The Upstash Redis client (HTTP/REST, so no connection pool to manage). Values are JSON
@@ -23,4 +23,4 @@ export function createRedisClient({ url, token }: UpstashCredentials): Redis {
   });
 }
 
-export type { Redis };
+export type { Redis } from '@upstash/redis';

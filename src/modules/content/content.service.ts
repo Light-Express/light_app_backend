@@ -2,19 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Faq } from './entities/faq.entity';
+import type { FaqResponse, LegalResponse } from './content.types';
 import { LegalDocument } from './entities/legal-document.entity';
-
-/** The app's `Faq` type. */
-export interface FaqResponse {
-  id: string;
-  question: string;
-  answer: string;
-}
-
-export interface LegalResponse {
-  terms: string;
-  privacy: string;
-}
 
 @Injectable()
 export class ContentService {

@@ -50,9 +50,9 @@ describe('architecture', () => {
         cycles.push([...path, node].join(' -> '));
         return;
       }
-      graph.get(node)?.forEach((next) => visit(next, [...path, node]));
+      for (const next of graph.get(node) ?? []) visit(next, [...path, node]);
     };
-    graph.forEach((_, node) => visit(node, []));
+    for (const node of graph.keys()) visit(node, []);
     expect(cycles).toEqual([]);
   });
 });

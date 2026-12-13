@@ -3,6 +3,8 @@ import { Logger } from '@nestjs/common';
 import type { Redis } from '../../lib/redis';
 import { CacheService } from './cache.service';
 
+const failing = () => Promise.reject(new Error('down'));
+
 describe('CacheService', () => {
   let warn: ReturnType<typeof jest.spyOn>;
   beforeEach(() => {
@@ -29,7 +31,6 @@ describe('CacheService', () => {
   });
 
   it('turns Redis failures into misses and logs them', async () => {
-    const failing = () => Promise.reject(new Error('down'));
     const cache = new CacheService(
       { get: failing, set: failing, del: failing } as unknown as Redis,
       'le:test',
