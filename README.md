@@ -22,7 +22,8 @@ Use a separate Neon branch for development, so migrations are never tried first 
 A local PostgreSQL also works: set `DATABASE_URL=postgresql://user:password@localhost:5432/light_express`
 and leave `DATABASE_DIRECT_URL` empty.
 
-API routes live under `/api/v1`. With no `SMTP_HOST`, emails are printed in the development log.
+API routes live under `/api/v1`. With no `SMTP_HOST`, emails are printed in the development log. With no
+`MAPTILER_API_KEY`, address search uses a built-in list of Uyo places.
 API docs: Swagger UI at http://localhost:3000/docs (JSON at `/docs/openapi.json`); off in production unless `SWAGGER_ENABLED=true`.
 
 ## Scripts

@@ -130,7 +130,7 @@ grace period (needs scheduled jobs), avatar upload (needs file storage), and cle
 ## Suggested build order
 
 1. ~~`auth`, `users`, `account`~~ (done)
-2. ~~`app-config`, `content`, `addresses`~~ (done), `places`
+2. ~~`app-config`, `content`, `addresses`, `places`~~ (done)
 3. `pricing`, `promos`, `orders` (quote and create)
 4. `payments` (Paystack, webhook, saved cards)
 5. `riders`, `tracking`, `notifications`
@@ -147,7 +147,6 @@ Add each with the first feature that needs it.
 | WebSockets (`/ws/orders/:id`, socket.io) | tracking | `@nestjs/websockets` + socket.io |
 | File storage (avatars, package, proof-of-delivery and chat photos) | users, orders | S3-compatible storage behind a `storage` module |
 | Push notifications | notifications | Firebase Cloud Messaging |
-| Geocoding and driving distance | places, orders | OpenStreetMap-based (see the app's `docs/MAPS.md`) |
 | CI pipeline | any | GitHub Actions |
 
 OTP codes and sessions live in PostgreSQL, so auth does not need Redis.

@@ -11,6 +11,7 @@ export async function migrateTestDatabase(testUrl: string): Promise<void> {
     DATABASE_URL: testUrl,
     DATABASE_DIRECT_URL: '',
     SMTP_HOST: '',
+    MAPTILER_API_KEY: '',
   });
   const { databaseOptions } =
     await import('../../src/database/database.options.js');
