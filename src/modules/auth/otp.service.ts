@@ -7,6 +7,7 @@ import { SecurityService } from '../../common/security/security.service';
 import type { OtpPurpose } from '../../domain';
 import { EmailService } from '../email/email.service';
 import { otpEmail } from '../email/email.templates';
+import type { OtpIssueResult, OtpVerifyOutcome } from './auth.types';
 import { OtpCode } from './entities/otp-code.entity';
 
 export const OTP_TTL_MS = 10 * 60 * 1000;
@@ -14,13 +15,6 @@ export const OTP_RESEND_MS = 60 * 1000;
 export const OTP_LOCK_MS = 15 * 60 * 1000;
 export const OTP_MAX_ATTEMPTS = 5;
 const ATTEMPT_MEMORY_MS = 24 * 60 * 60 * 1000;
-
-export type IssueResult =
-  | { status: 'sent' }
-  | { status: 'cooldown' | 'locked'; retryAfterSeconds: number };
-
-type VerifyOutcome =
-  { ok: true; userId: string } | { ok: false; error: AppException };
 
 const secondsUntil = (time: number) => Math.ceil((time - Date.now()) / 1000);
 
@@ -57,11 +51,11 @@ export class OtpService {
     email: string,
     purpose: OtpPurpose,
     userId: string | null,
-  ): Promise<IssueResult> {
+  ): Promise<OtpIssueResult> {
     const code = this.security.numericCode(6);
     const codeHash = await this.security.hash(code);
 
-    const result = await this.locked<IssueResult>(
+    const result = await this.locked<OtpIssueResult>(
       email,
       purpose,
       async (row, repo) => {
@@ -94,7 +88,7 @@ export class OtpService {
     );
 
     if (result.status === 'sent' && userId) {
-      this.email.queue({ to: email, ...otpEmail(code, purpose) });
+      this.email.queue(email, otpEmail(code, purpose));
     }
     return result;
   }
@@ -110,7 +104,7 @@ export class OtpService {
     ownerId?: string,
   ): Promise<string> {
     // Errors are returned, not thrown, so that the attempt counter is committed.
-    const outcome = await this.locked<VerifyOutcome>(
+    const outcome = await this.locked<OtpVerifyOutcome>(
       email,
       purpose,
       async (row, repo) => {
@@ -135,20 +129,18 @@ export class OtpService {
         if (!(await this.security.verify(code, row.codeHash))) {
           const attempts = row.attempts + 1;
           const lock = attempts >= OTP_MAX_ATTEMPTS;
-          await repo.update(row.id, {
-            attempts,
-            ...(lock
-              ? { lockedUntil: new Date(now + OTP_LOCK_MS), codeHash: null }
-              : {}),
-          });
+          const changes: Partial<OtpCode> = { attempts };
+          if (lock) {
+            changes.lockedUntil = new Date(now + OTP_LOCK_MS);
+            changes.codeHash = null;
+          }
+          await repo.update(row.id, changes);
+          if (lock) return { ok: false, error: otpLocked(OTP_LOCK_MS / 1000) };
           const left = OTP_MAX_ATTEMPTS - attempts;
+          const attemptsLeft = left === 1 ? '1 attempt' : `${left} attempts`;
           return {
             ok: false,
-            error: lock
-              ? otpLocked(OTP_LOCK_MS / 1000)
-              : invalid(
-                  `Incorrect code. ${left} attempt${left === 1 ? '' : 's'} left.`,
-                ),
+            error: invalid(`Incorrect code. ${attemptsLeft} left.`),
           };
         }
         await repo.delete(row.id);

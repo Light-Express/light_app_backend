@@ -58,13 +58,17 @@ export class PromoBannerDto implements PromoBanner {
 export class OperatingHoursDto implements OperatingHours {
   @ApiProperty({
     type: String,
-    pattern: '^\\d{2}:\\d{2}$',
+    pattern: String.raw`^\d{2}:\d{2}$`,
     example: '07:00',
     description: 'Africa/Lagos',
   })
   start: string;
 
-  @ApiProperty({ type: String, pattern: '^\\d{2}:\\d{2}$', example: '21:00' })
+  @ApiProperty({
+    type: String,
+    pattern: String.raw`^\d{2}:\d{2}$`,
+    example: '21:00',
+  })
   end: string;
 }
 

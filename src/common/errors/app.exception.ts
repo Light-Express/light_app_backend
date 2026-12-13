@@ -15,6 +15,6 @@ export class AppException extends HttpException {
     message: string,
     details?: Record<string, unknown>,
   ) {
-    super({ code, message, ...(details ? { details } : {}) }, status);
+    super({ code, message, details }, status);
   }
 }

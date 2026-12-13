@@ -4,6 +4,7 @@ import { QueryFailedError, Repository } from 'typeorm';
 import { AppException } from '../../common/errors/app.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { User } from './entities/user.entity';
+import type { UserChanges } from './users.types';
 
 const isDuplicate = (error: unknown) =>
   error instanceof QueryFailedError &&
@@ -53,8 +54,12 @@ export class UsersService {
     }
   }
 
-  async update(id: string, changes: Partial<Omit<User, 'id'>>): Promise<void> {
-    if (Object.keys(changes).length) await this.users.update(id, changes);
+  /** Fields left `undefined` are not touched (TypeORM skips them). */
+  async update(id: string, changes: UserChanges): Promise<void> {
+    const hasChanges = Object.values<unknown>(changes).some(
+      (value) => value !== undefined,
+    );
+    if (hasChanges) await this.users.update(id, changes);
   }
 
   async changeEmail(id: string, email: string): Promise<void> {

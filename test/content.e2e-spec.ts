@@ -75,7 +75,11 @@ suite('app config and content (e2e, real database)', () => {
     expect(Array.isArray(response.body)).toBe(true);
     expect(response.body.length).toBeGreaterThan(0);
     for (const faq of response.body) {
-      expect(Object.keys(faq).sort()).toEqual(['answer', 'id', 'question']);
+      expect(faq).toEqual({
+        id: expect.any(String),
+        question: expect.any(String),
+        answer: expect.any(String),
+      });
     }
     expect(response.body[0].question).toBe('How much does a delivery cost?');
   });

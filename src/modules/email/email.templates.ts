@@ -1,9 +1,10 @@
 import type { OtpPurpose } from '../../domain';
+import type { EmailContent } from './email.types';
 
 const escapeHtml = (value: string) =>
-  value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+  value.replaceAll(/[&<>"']/g, (char) => `&#${char.codePointAt(0)};`);
 
-const message = (subject: string, text: string) => ({
+const message = (subject: string, text: string): EmailContent => ({
   subject,
   text,
   html: `<p>${escapeHtml(text)}</p>`,

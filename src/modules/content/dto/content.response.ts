@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import type { FaqResponse, LegalResponse } from '../content.service';
+import type { FaqResponse, LegalResponse } from '../content.types';
 
 /** OpenAPI schemas for /content. `implements` keeps them in step with the service types. */
 export class FaqDto implements FaqResponse {
