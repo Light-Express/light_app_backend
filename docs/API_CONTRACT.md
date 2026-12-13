@@ -25,8 +25,8 @@ Status: ⬜ not built · ✅ built.
 | account | `PATCH /me` | User | Profile, password, `newEmail`, `themePref`, `cancelDeletion`. Avatar upload not yet (`UPLOADS_UNAVAILABLE`) | ✅ |
 | account | `DELETE /me` | User | 30-day grace. Active-order block and erasure still to come | ✅ |
 | account | `POST /me/device-token` | User | | ⬜ |
-| addresses | `GET, POST /me/addresses` | User | | ⬜ |
-| addresses | `PATCH, DELETE /me/addresses/:id` | User | | ⬜ |
+| addresses | `GET, POST /me/addresses` | User | Oldest first. Max 20 (`TOO_MANY_ADDRESSES`) | ✅ |
+| addresses | `PATCH, DELETE /me/addresses/:id` | User | Another user's id → `NOT_FOUND`. DELETE is idempotent (204) | ✅ |
 | app-config | `GET /app/config` | Public | Version, flags, service area, hours, support. `Cache-Control: public, max-age=60` | ✅ |
 | pricing | `GET /pricing/config` | Optional | Subscribers get plan rates and `appliedPlan` | ⬜ |
 | places | `GET /places/autocomplete` | User | Uyo only; returns coordinates | ⬜ |
