@@ -4,29 +4,27 @@ import {
   EmailField,
   FullNameField,
   NewPasswordField,
+  OptionalNotNull,
   PasswordField,
   PhoneField,
 } from '../../../common/dto/fields';
 import { THEME_PREFS, type ThemePref } from '../../../domain';
 
-/** Skips a field that is absent, but still rejects `null`. */
-const Optional = () => ValidateIf((_, value) => value !== undefined);
-
 export class UpdateMeDto {
-  @Optional()
+  @OptionalNotNull()
   @FullNameField({ required: false })
   fullName?: string;
 
-  @Optional()
+  @OptionalNotNull()
   @PhoneField({ required: false })
   phone?: string;
 
   @ApiPropertyOptional({ enum: THEME_PREFS })
-  @Optional()
+  @OptionalNotNull()
   @IsIn(THEME_PREFS)
   themePref?: ThemePref;
 
-  @Optional()
+  @OptionalNotNull()
   @EmailField({
     required: false,
     description:
@@ -41,7 +39,7 @@ export class UpdateMeDto {
   })
   currentPassword?: string;
 
-  @Optional()
+  @OptionalNotNull()
   @NewPasswordField({
     required: false,
     description: 'Signs out your other devices',
@@ -52,7 +50,7 @@ export class UpdateMeDto {
     type: Boolean,
     description: 'true cancels a scheduled account deletion',
   })
-  @Optional()
+  @OptionalNotNull()
   @IsBoolean()
   cancelDeletion?: boolean;
 }

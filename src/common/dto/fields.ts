@@ -1,7 +1,14 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiProperty, type ApiPropertyOptions } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsEmail, IsString, Length, Matches, MaxLength } from 'class-validator';
+import {
+  IsEmail,
+  IsString,
+  Length,
+  Matches,
+  MaxLength,
+  ValidateIf,
+} from 'class-validator';
 
 /**
  * Field decorators: validation plus the OpenAPI schema. Every property states its `type`
@@ -9,21 +16,25 @@ import { IsEmail, IsString, Length, Matches, MaxLength } from 'class-validator';
  * strings (`"5"` instead of `5`), which then fail validation here.
  * Pass `{ required: false }` for optional fields.
  */
-type Docs = ApiPropertyOptions;
+export type FieldDocs = ApiPropertyOptions;
 
-const doc = (base: Docs, extra?: Docs) =>
+/** `@ApiProperty` with a field's defaults, overridable per use (e.g. `{ required: false }`). */
+export const ApiField = (base: FieldDocs, extra?: FieldDocs) =>
   ApiProperty({ ...base, ...extra } as ApiPropertyOptions);
 
 const PHONE = /^\+234[789][01]\d{8}$/;
 const OTP = /^\d{6}$/;
 
-const trim = ({ value }: { value: unknown }) =>
-  typeof value === 'string' ? value.trim() : value;
+/** Trims strings; anything else is left for validation to reject. */
+export const Trim = () =>
+  Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  );
 
 /** Same rules as the app's `shared/utils/validation.ts`. */
-export const EmailField = (docs?: Docs) =>
+export const EmailField = (docs?: FieldDocs) =>
   applyDecorators(
-    doc(
+    ApiField(
       {
         type: String,
         format: 'email',
@@ -39,9 +50,9 @@ export const EmailField = (docs?: Docs) =>
     MaxLength(254),
   );
 
-export const PhoneField = (docs?: Docs) =>
+export const PhoneField = (docs?: FieldDocs) =>
   applyDecorators(
-    doc(
+    ApiField(
       {
         type: String,
         pattern: PHONE.source,
@@ -55,21 +66,21 @@ export const PhoneField = (docs?: Docs) =>
     }),
   );
 
-export const FullNameField = (docs?: Docs) =>
+export const FullNameField = (docs?: FieldDocs) =>
   applyDecorators(
-    doc(
+    ApiField(
       { type: String, minLength: 2, maxLength: 120, example: 'Ada Obi' },
       docs,
     ),
-    Transform(trim),
+    Trim(),
     IsString(),
     Length(2, 120, { message: 'Enter your full name' }),
   );
 
 /** For passwords being set. bcrypt only reads the first 72 bytes. */
-export const NewPasswordField = (docs?: Docs) =>
+export const NewPasswordField = (docs?: FieldDocs) =>
   applyDecorators(
-    doc(
+    ApiField(
       {
         type: String,
         format: 'password',
@@ -87,9 +98,9 @@ export const NewPasswordField = (docs?: Docs) =>
   );
 
 /** For passwords being checked: no composition rules. */
-export const PasswordField = (docs?: Docs) =>
+export const PasswordField = (docs?: FieldDocs) =>
   applyDecorators(
-    doc(
+    ApiField(
       {
         type: String,
         format: 'password',
@@ -104,9 +115,9 @@ export const PasswordField = (docs?: Docs) =>
   );
 
 /** Sent as a string so leading zeros survive ("012345"). */
-export const OtpField = (docs?: Docs) =>
+export const OtpField = (docs?: FieldDocs) =>
   applyDecorators(
-    doc(
+    ApiField(
       {
         type: String,
         pattern: OTP.source,
@@ -117,6 +128,10 @@ export const OtpField = (docs?: Docs) =>
     ),
     Matches(OTP, { message: 'Enter the 6-digit code' }),
   );
+
+/** For PATCH fields: skips a field that is absent, but still rejects `null`. */
+export const OptionalNotNull = () =>
+  ValidateIf((_, value) => value !== undefined);
 
 /**
  * Query and path parameters always arrive as strings, from every client (Postman included).
