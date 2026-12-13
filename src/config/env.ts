@@ -79,6 +79,9 @@ const envSchema = z
       .or(z.literal(''))
       .default(''),
     UPSTASH_REDIS_REST_TOKEN: z.string().default(''),
+
+    // Address search and reverse geocoding. Without a key, a built-in list of Uyo places is used.
+    MAPTILER_API_KEY: z.string().default(''),
   })
   .superRefine((env, context) => {
     if (env.NODE_ENV !== 'production') return;
@@ -110,6 +113,13 @@ const envSchema = z
         path: ['UPSTASH_REDIS_REST_URL'],
         message:
           'UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are required in production',
+      });
+    }
+    if (!env.MAPTILER_API_KEY) {
+      context.addIssue({
+        code: 'custom',
+        path: ['MAPTILER_API_KEY'],
+        message: 'MAPTILER_API_KEY is required in production (address search)',
       });
     }
   });
