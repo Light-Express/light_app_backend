@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 const developmentJwtSecret =
   'development-only-secret-change-before-deploy-please';
+const developmentEncryptionKey =
+  'development-only-encryption-key-change-before-deploy';
 
 const duration = z
   .string()
@@ -56,6 +58,8 @@ const envSchema = z
     JWT_ACCESS_TTL: duration.default('15m'),
     /** A session ends after this many days without a refresh. */
     REFRESH_TTL_DAYS: z.coerce.number().int().positive().default(30),
+    /** Encrypts stored secrets the app must read back (delivery codes). Changing it makes them unreadable. */
+    DATA_ENCRYPTION_KEY: z.string().min(32).default(developmentEncryptionKey),
 
     // Email. With no SMTP_HOST nothing is sent; messages are logged in development.
     SMTP_HOST: z.string().default(''),
@@ -97,6 +101,14 @@ const envSchema = z
         code: 'custom',
         path: ['JWT_SECRET'],
         message: 'A production JWT_SECRET must be explicitly configured',
+      });
+    }
+    if (env.DATA_ENCRYPTION_KEY === developmentEncryptionKey) {
+      context.addIssue({
+        code: 'custom',
+        path: ['DATA_ENCRYPTION_KEY'],
+        message:
+          'A production DATA_ENCRYPTION_KEY must be explicitly configured',
       });
     }
     if (!env.SMTP_HOST) {
