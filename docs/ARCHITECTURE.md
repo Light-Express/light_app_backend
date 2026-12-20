@@ -58,7 +58,7 @@ Intended dependency direction (an arrow means "may use"):
 
 ```
 orders         → pricing, promos, payments, credit, riders, notifications
-pricing        → subscriptions (plan rates), app-config
+pricing        → subscriptions (plan rates, through the LIVE_PLAN_PROVIDER port in common/)
 subscriptions  → credit, payments, notifications
 tracking       → orders
 auth           → users, email
@@ -131,7 +131,7 @@ grace period (needs scheduled jobs), avatar upload (needs file storage), and cle
 
 1. ~~`auth`, `users`, `account`~~ (done)
 2. ~~`app-config`, `content`, `addresses`, `places`~~ (done)
-3. `pricing`, `promos`, `orders` (quote and create)
+3. ~~`pricing`, `promos`~~ (done), `orders` (quote and create)
 4. `payments` (Paystack, webhook, saved cards)
 5. `riders`, `tracking`, `notifications`
 6. `subscriptions`, `credit`

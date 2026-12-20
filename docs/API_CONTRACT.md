@@ -28,7 +28,7 @@ Status: ⬜ not built · ✅ built.
 | addresses | `GET, POST /me/addresses` | User | Oldest first. Max 20 (`TOO_MANY_ADDRESSES`) | ✅ |
 | addresses | `PATCH, DELETE /me/addresses/:id` | User | Another user's id → `NOT_FOUND`. DELETE is idempotent (204) | ✅ |
 | app-config | `GET /app/config` | Public | Version, flags, service area, hours, support. `Cache-Control: public, max-age=60` | ✅ |
-| pricing | `GET /pricing/config` | Optional | Subscribers get plan rates and `appliedPlan` | ⬜ |
+| pricing | `GET /pricing/config` | Optional | Subscribers get plan rates and `appliedPlan` | ✅ |
 | places | `GET /places/autocomplete` | User | Uyo only; returns coordinates. Never errors on provider failure (`predictions: []`). 30/min per user | ✅ |
 | places | `GET /places/reverse` | User | Falls back to `Pinned location (lat, lng)`. 30/min per user | ✅ |
 | orders | `POST /orders/quote` | User | Nearest-first; valid 10 min; `OUT_OF_SERVICE_AREA`, `DROP_SAME_AS_PICKUP`, `MAX_DROPS_EXCEEDED` | ⬜ |
@@ -39,7 +39,7 @@ Status: ⬜ not built · ✅ built.
 | orders | `POST /orders/:id/app-feedback` | User | Once per order | ⬜ |
 | orders | `POST /orders/:id/issues` | User | Multipart; returns `ticketNumber` | ⬜ |
 | orders | `GET /orders/:id/receipt` | User | In the PRD; the app builds receipts on the phone | ⬜ |
-| promos | `POST /promos/validate` | User | | ⬜ |
+| promos | `POST /promos/validate` | User | | ✅ |
 | payments | `POST /payments/verify` | User | Idempotent by reference; the only way the app learns of success | ⬜ |
 | payments | `POST /webhooks/paystack` | Paystack | Raw body signature; idempotent | ⬜ |
 | payments | `GET /me/cards`, `DELETE /me/cards/:id` | User | Never store card numbers | ⬜ |
