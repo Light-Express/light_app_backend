@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { CacheService } from '../../common/cache/cache.service';
 import type { Coordinates } from '../../domain';
 import { AppSettingsService } from '../app-config/app-settings.service';
-import { GeocodingProvider } from './geocoding/geocoding.provider';
+import { GeocodingProvider } from './geocoding/geocoding.port';
 import type { Place, PlacePrediction } from './places.types';
 
 export const MIN_QUERY_LENGTH = 2;

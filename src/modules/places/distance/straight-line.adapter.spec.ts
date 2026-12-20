@@ -1,4 +1,4 @@
-import { StraightLineDistanceService } from './distance.service';
+import { StraightLineDistanceService } from './straight-line.adapter';
 
 describe('StraightLineDistanceService', () => {
   it('estimates driving km the way the app does', async () => {

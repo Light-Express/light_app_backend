@@ -2,17 +2,15 @@ import { applyDecorators } from '@nestjs/common';
 import {
   IsDefined,
   IsIn,
-  IsNumber,
   IsOptional,
   IsString,
-  Length,
-  Max,
   MaxLength,
-  Min,
   ValidateIf,
 } from 'class-validator';
 import {
+  AddressTextField,
   ApiField,
+  CoordinateField,
   type FieldDocs,
   OptionalNotNull,
   Trim,
@@ -28,39 +26,6 @@ const LabelField = (docs?: FieldDocs) =>
   applyDecorators(
     ApiField({ enum: ADDRESS_LABELS, example: 'Home' }, docs),
     IsIn(ADDRESS_LABELS),
-  );
-
-const AddressTextField = (docs?: FieldDocs) =>
-  applyDecorators(
-    ApiField(
-      {
-        type: String,
-        minLength: 3,
-        maxLength: 300,
-        example: 'Ibom Plaza, Uyo',
-      },
-      docs,
-    ),
-    Trim(),
-    IsString(),
-    Length(3, 300, { message: 'Enter an address of 3 to 300 characters' }),
-  );
-
-const CoordinateField = (limit: 90 | 180, example: number, docs?: FieldDocs) =>
-  applyDecorators(
-    ApiField(
-      {
-        type: Number,
-        format: 'double',
-        minimum: -limit,
-        maximum: limit,
-        example,
-      },
-      docs,
-    ),
-    IsNumber({ allowNaN: false, allowInfinity: false }),
-    Min(-limit),
-    Max(limit),
   );
 
 /** Optional text that `null` (or an empty string) clears. */

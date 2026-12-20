@@ -3,6 +3,7 @@
  * Pure TypeScript: no NestJS, no database.
  */
 export * from './address';
+export * from './events';
 export * from './geo';
 export * from './order';
 export * from './payment';

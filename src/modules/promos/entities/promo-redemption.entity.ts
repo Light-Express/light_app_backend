@@ -25,7 +25,10 @@ export class PromoRedemption extends BaseEntity {
   @JoinColumn({ name: 'user_id' })
   user?: User;
 
-  /** The foreign key to `orders` is added with the orders table. */
+  /**
+   * No foreign key: promos must not import orders (orders already uses promos). Orders writes
+   * and deletes redemptions in the same transaction as the order.
+   */
   @Column({ type: 'uuid' })
   orderId: string;
 

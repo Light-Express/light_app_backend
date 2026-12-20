@@ -1,7 +1,7 @@
 import { haversineKm } from '../../../common/geo';
 import type { Coordinates } from '../../../domain';
 import type { PlacePrediction } from '../places.types';
-import { GeocodingProvider } from './geocoding.provider';
+import { GeocodingProvider } from './geocoding.port';
 
 interface StaticPlace extends Coordinates {
   placeId: string;

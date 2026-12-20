@@ -1,5 +1,5 @@
 import { jest } from '@jest/globals';
-import { featureToPrediction, MapTilerGeocoder } from './maptiler.provider';
+import { featureToPrediction, MapTilerGeocoder } from './maptiler.adapter';
 
 const area = {
   name: 'Uyo',

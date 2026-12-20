@@ -72,6 +72,7 @@ export const ApiDeleteMe = () =>
     ApiErrors({
       400: ['WRONG_PASSWORD'],
       401: ['UNAUTHORIZED', 'TOKEN_EXPIRED'],
+      409: ['ACTIVE_ORDER'],
       422: ['VALIDATION_ERROR'],
     }),
   );

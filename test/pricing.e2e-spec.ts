@@ -9,7 +9,7 @@ import {
   LIVE_PLAN_PROVIDER,
   type LivePlan,
   type LivePlanProvider,
-} from '../src/common/live-plan';
+} from '../src/common/ports/live-plan.port';
 import { migrateTestDatabase } from './support/database';
 
 /** GET /pricing/config against a real, migrated PostgreSQL. */

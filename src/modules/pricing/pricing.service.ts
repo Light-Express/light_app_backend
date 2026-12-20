@@ -5,7 +5,7 @@ import { CacheService } from '../../common/cache/cache.service';
 import {
   LIVE_PLAN_PROVIDER,
   type LivePlanProvider,
-} from '../../common/live-plan';
+} from '../../common/ports/live-plan.port';
 import { PricingSettings } from './entities/pricing-settings.entity';
 import type { DeliveryPricing, PricingConfig } from './pricing.types';
 

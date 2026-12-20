@@ -40,6 +40,21 @@ export class PromosService {
     return { discount: check.discount, promoId: check.promo.id };
   }
 
+  /** Records that an order used a promo, so it counts towards the limits. */
+  async redeem(redemption: {
+    promoId: string;
+    userId: string;
+    orderId: string;
+    discount: number;
+  }): Promise<void> {
+    await this.redemptions.insert(redemption);
+  }
+
+  /** Gives the use back, for an order cancelled before it was paid. */
+  async releaseForOrder(orderId: string): Promise<void> {
+    await this.redemptions.delete({ orderId });
+  }
+
   /** Checks in the order the spec gives, so the user sees the most useful reason. */
   private async check(
     code: string,

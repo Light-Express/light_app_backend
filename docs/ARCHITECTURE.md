@@ -57,12 +57,12 @@ By convention:
 Intended dependency direction (an arrow means "may use"):
 
 ```
-orders         → pricing, promos, payments, credit, riders, notifications
-pricing        → subscriptions (plan rates, through the LIVE_PLAN_PROVIDER port in common/)
+orders         → pricing, promos, places, app-config; payments, credit, notifications through ports in common/ports
+pricing        → subscriptions (plan rates, through the LIVE_PLAN_PROVIDER port in common/ports)
 subscriptions  → credit, payments, notifications
 tracking       → orders
 auth           → users, email
-account        → auth, users
+account        → auth, users, orders (deliveries in progress)
 ```
 
 A payment result has to flow back to `orders` and `subscriptions`. `payments` must not import them (that is a
@@ -131,7 +131,7 @@ grace period (needs scheduled jobs), avatar upload (needs file storage), and cle
 
 1. ~~`auth`, `users`, `account`~~ (done)
 2. ~~`app-config`, `content`, `addresses`, `places`~~ (done)
-3. ~~`pricing`, `promos`~~ (done), `orders` (quote and create)
+3. ~~`pricing`, `promos`, `orders`~~ (done; issues and receipt come with `support`)
 4. `payments` (Paystack, webhook, saved cards)
 5. `riders`, `tracking`, `notifications`
 6. `subscriptions`, `credit`
