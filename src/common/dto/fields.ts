@@ -3,10 +3,13 @@ import { ApiProperty, type ApiPropertyOptions } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsEmail,
+  IsNumber,
   IsString,
   Length,
   Matches,
+  Max,
   MaxLength,
+  Min,
   ValidateIf,
 } from 'class-validator';
 
@@ -127,6 +130,45 @@ export const OtpField = (docs?: FieldDocs) =>
       docs,
     ),
     Matches(OTP, { message: 'Enter the 6-digit code' }),
+  );
+
+/** A street address as text (saved addresses, order stops). */
+export const AddressTextField = (docs?: FieldDocs) =>
+  applyDecorators(
+    ApiField(
+      {
+        type: String,
+        minLength: 3,
+        maxLength: 300,
+        example: 'Ibom Plaza, Uyo',
+      },
+      docs,
+    ),
+    Trim(),
+    IsString(),
+    Length(3, 300, { message: 'Enter an address of 3 to 300 characters' }),
+  );
+
+/** Latitude (`limit` 90) or longitude (`limit` 180) in degrees. */
+export const CoordinateField = (
+  limit: 90 | 180,
+  example: number,
+  docs?: FieldDocs,
+) =>
+  applyDecorators(
+    ApiField(
+      {
+        type: Number,
+        format: 'double',
+        minimum: -limit,
+        maximum: limit,
+        example,
+      },
+      docs,
+    ),
+    IsNumber({ allowNaN: false, allowInfinity: false }),
+    Min(-limit),
+    Max(limit),
   );
 
 /** For PATCH fields: skips a field that is absent, but still rejects `null`. */
