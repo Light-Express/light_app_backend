@@ -24,6 +24,7 @@ export async function migrateTestDatabase(testUrl: string): Promise<void> {
     import('../../src/database/migrations/1797159818219-CreateAddresses.js'),
     import('../../src/database/migrations/1797485521780-CreatePricingSettings.js'),
     import('../../src/database/migrations/1797485521781-CreatePromos.js'),
+    import('../../src/database/migrations/1797763412913-CreateOrders.js'),
   ]);
 
   const migrator = new DataSource({
