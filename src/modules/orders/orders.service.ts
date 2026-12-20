@@ -8,15 +8,10 @@ import {
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectRepository } from '@nestjs/typeorm';
 import { isUUID } from 'class-validator';
-import {
-  type FindOptionsWhere,
-  In,
-  IsNull,
-  QueryFailedError,
-  Repository,
-} from 'typeorm';
+import { type FindOptionsWhere, In, IsNull, Repository } from 'typeorm';
 import { runOnTransactionCommit, Transactional } from 'typeorm-transactional';
 import { AppException } from '../../common/errors/app.exception';
+import { isUniqueViolation } from '../../common/errors/postgres';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { formatNaira } from '../../common/money';
 import { pageWindow, toPage, type Page } from '../../common/pagination/page';
@@ -64,7 +59,6 @@ import type { CreateOrderResponse, OrderResponse } from './orders.types';
 import { quoteExpired, QuotesService } from './quotes.service';
 
 const DELIVERY_OTP_DIGITS = 6;
-const UNIQUE_VIOLATION = '23505';
 
 /** Booked and not finished: the customer is still waiting for this delivery. */
 const IN_PROGRESS: OrderStatus[] = [
@@ -606,12 +600,4 @@ export class OrdersService {
       'You already rated this delivery.',
     );
   }
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    error instanceof QueryFailedError &&
-    (error.driverError as { code?: string } | undefined)?.code ===
-      UNIQUE_VIOLATION
-  );
 }
