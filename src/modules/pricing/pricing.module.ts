@@ -6,7 +6,7 @@ import { PricingService } from './pricing.service';
 
 /**
  * Owns GET /pricing/config and the pricing rules. Subscribers' plan rates arrive through the
- * optional `LIVE_PLAN_PROVIDER` token (see `common/live-plan.ts`), so this module never imports
+ * optional `LIVE_PLAN_PROVIDER` token (see `common/ports/live-plan.port.ts`), so this module never imports
  * subscriptions.
  */
 @Module({

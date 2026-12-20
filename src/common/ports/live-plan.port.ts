@@ -1,4 +1,4 @@
-import type { PlanCode } from '../domain';
+import type { PlanCode } from '../../domain';
 
 /**
  * Who is on a Light plan right now, and at what rates. `pricing` reads it; `subscriptions`

@@ -1,7 +1,10 @@
 import { jest } from '@jest/globals';
 import type { Repository } from 'typeorm';
 import { CacheService } from '../../common/cache/cache.service';
-import type { LivePlan, LivePlanProvider } from '../../common/live-plan';
+import type {
+  LivePlan,
+  LivePlanProvider,
+} from '../../common/ports/live-plan.port';
 import type { Redis } from '../../lib/redis';
 import type { PricingSettings } from './entities/pricing-settings.entity';
 import { DEFAULT_PRICING, PricingService } from './pricing.service';
