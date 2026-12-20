@@ -2,7 +2,7 @@ import { jest } from '@jest/globals';
 import { Logger } from '@nestjs/common';
 import type { CacheService } from '../../common/cache/cache.service';
 import type { AppSettingsService } from '../app-config/app-settings.service';
-import type { GeocodingProvider } from './geocoding/geocoding.provider';
+import type { GeocodingProvider } from './geocoding/geocoding.port';
 import { PlacesService } from './places.service';
 import type { PlacePrediction } from './places.types';
 

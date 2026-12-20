@@ -1,7 +1,7 @@
 import { haversineKm, serviceAreaBounds } from '../../../common/geo';
 import type { Coordinates } from '../../../domain';
 import type { PlacePrediction, PlaceSearchOptions } from '../places.types';
-import { GeocodingProvider } from './geocoding.provider';
+import { GeocodingProvider } from './geocoding.port';
 
 const GEOCODING_URL = 'https://api.maptiler.com/geocoding';
 const TIMEOUT_MS = 6000;

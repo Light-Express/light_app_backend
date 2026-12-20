@@ -2,13 +2,11 @@ import { Logger, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../../config/env';
 import { AppConfigModule } from '../app-config/app-config.module';
-import {
-  DistanceService,
-  StraightLineDistanceService,
-} from './distance.service';
-import { GeocodingProvider } from './geocoding/geocoding.provider';
-import { MapTilerGeocoder } from './geocoding/maptiler.provider';
-import { StaticGeocoder } from './geocoding/static.provider';
+import { DistanceService } from './distance/distance.port';
+import { StraightLineDistanceService } from './distance/straight-line.adapter';
+import { GeocodingProvider } from './geocoding/geocoding.port';
+import { MapTilerGeocoder } from './geocoding/maptiler.adapter';
+import { StaticGeocoder } from './geocoding/static.adapter';
 import { PlacesController } from './places.controller';
 import { PlacesRateLimitGuard } from './places.rate-limit';
 import { PlacesService } from './places.service';

@@ -1,4 +1,4 @@
-import { StaticGeocoder } from './static.provider';
+import { StaticGeocoder } from './static.adapter';
 
 describe('StaticGeocoder', () => {
   const geocoder = new StaticGeocoder();
