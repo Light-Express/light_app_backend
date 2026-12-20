@@ -12,6 +12,8 @@ export async function migrateTestDatabase(testUrl: string): Promise<void> {
     DATABASE_DIRECT_URL: '',
     SMTP_HOST: '',
     MAPTILER_API_KEY: '',
+    PAYSTACK_SECRET_KEY: '',
+    PAYSTACK_PUBLIC_KEY: '',
   });
   const { databaseOptions } =
     await import('../../src/database/database.options.js');
@@ -25,6 +27,7 @@ export async function migrateTestDatabase(testUrl: string): Promise<void> {
     import('../../src/database/migrations/1797485521780-CreatePricingSettings.js'),
     import('../../src/database/migrations/1797485521781-CreatePromos.js'),
     import('../../src/database/migrations/1797763412913-CreateOrders.js'),
+    import('../../src/database/migrations/1797774092230-CreatePayments.js'),
   ]);
 
   const migrator = new DataSource({

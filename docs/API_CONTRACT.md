@@ -32,7 +32,7 @@ Status: ⬜ not built · ✅ built.
 | places | `GET /places/autocomplete` | User | Uyo only; returns coordinates. Never errors on provider failure (`predictions: []`). 30/min per user | ✅ |
 | places | `GET /places/reverse` | User | Falls back to `Pinned location (lat, lng)`. 30/min per user | ✅ |
 | orders | `POST /orders/quote` | User | Nearest-first; valid 10 min; `OUT_OF_SERVICE_AREA`, `DROP_SAME_AS_PICKUP`, `MAX_DROPS_EXCEEDED` | ✅ |
-| orders | `POST /orders` | User | JSON, or multipart (`payload` + `packagePhoto`; photo not stored yet); card payments `503 PAYMENTS_UNAVAILABLE` until payments is built; payment `PAYSTACK \| SAVED_CARD \| PAY_ON_DELIVERY \| CREDIT`; `QUOTE_EXPIRED` | ✅ |
+| orders | `POST /orders` | User | JSON, or multipart (`payload` + `packagePhoto`; photo not stored yet); card payments `503 PAYMENTS_UNAVAILABLE` when Paystack cannot start a checkout; payment `PAYSTACK \| SAVED_CARD \| PAY_ON_DELIVERY \| CREDIT`; `QUOTE_EXPIRED` | ✅ |
 | orders | `GET /orders`, `GET /orders/:id` | User | `tab=active\|all\|scheduled\|completed\|cancelled`, paged | ✅ |
 | orders | `POST /orders/:id/cancel` | User | Free before a rider, fee until pickup | ✅ |
 | orders | `POST /orders/:id/rating` | User | Within 7 days, once | ✅ |
@@ -40,9 +40,9 @@ Status: ⬜ not built · ✅ built.
 | orders | `POST /orders/:id/issues` | User | Multipart; returns `ticketNumber`. Built with `support` | ⬜ |
 | orders | `GET /orders/:id/receipt` | User | In the PRD; the app builds receipts on the phone | ⬜ |
 | promos | `POST /promos/validate` | User | | ✅ |
-| payments | `POST /payments/verify` | User | Idempotent by reference; the only way the app learns of success | ⬜ |
-| payments | `POST /webhooks/paystack` | Paystack | Raw body signature; idempotent | ⬜ |
-| payments | `GET /me/cards`, `DELETE /me/cards/:id` | User | Never store card numbers | ⬜ |
+| payments | `POST /payments/verify` | User | Idempotent by reference; the only way the app learns of success. Returns the real status (`SUCCESS`, `FAILED`, `ABANDONED`, `INITIATED`) and, for orders, the order. Charges a saved card here, once | ✅ |
+| payments | `POST /webhooks/paystack` | Paystack | Raw body signature (HMAC-SHA512); idempotent (`webhook_events`); `charge.success`, `charge.failed`, `refund.processed`, `refund.failed` | ✅ |
+| payments | `GET /me/cards`, `DELETE /me/cards/:id` | User | Never store card numbers; authorization codes encrypted; delete is idempotent (204) | ✅ |
 | tracking | WS `/ws/orders/:id` | User | Events `rider:location`, `order:status`, `stop:status`; token in `auth.token` | ⬜ |
 | tracking | `GET /track/:token` | Public | Expires 24 h after completion | ⬜ |
 | subscriptions | `GET /subscription/plans` | Public | Guests can view | ⬜ |

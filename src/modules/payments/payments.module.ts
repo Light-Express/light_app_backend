@@ -1,5 +1,57 @@
-import { Module } from '@nestjs/common';
+import { Global, Logger, Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { PAYMENT_GATEWAY } from '../../common/ports/payment-gateway.port';
+import type { Env } from '../../config/env';
+import { OrdersModule } from '../orders/orders.module';
+import { UsersModule } from '../users/users.module';
+import { CardsController } from './cards.controller';
+import { CardsService } from './cards.service';
+import { Payment } from './entities/payment.entity';
+import { SavedCard } from './entities/saved-card.entity';
+import { WebhookEvent } from './entities/webhook-event.entity';
+import { PaymentsController } from './payments.controller';
+import { PaymentsService } from './payments.service';
+import { PaystackWebhookService } from './paystack-webhook.service';
+import { FakePaystack } from './paystack/fake.adapter';
+import { PaystackHttpClient } from './paystack/paystack.adapter';
+import { PaystackClient } from './paystack/paystack.port';
+import { WebhooksController } from './webhooks.controller';
 
-/** Owns /payments/verify, /webhooks/paystack, /me/cards and refunds. The only code that talks to Paystack. */
-@Module({})
+/**
+ * Owns /payments/verify, /webhooks/paystack, /me/cards and refunds. The only code that talks
+ * to Paystack.
+ *
+ * Global so the `PAYMENT_GATEWAY` port reaches orders (and later subscriptions and credit)
+ * without them importing this module, which imports `OrdersModule` for the verify response.
+ */
+@Global()
+@Module({
+  imports: [
+    TypeOrmModule.forFeature([Payment, SavedCard, WebhookEvent]),
+    UsersModule,
+    OrdersModule,
+  ],
+  controllers: [PaymentsController, CardsController, WebhooksController],
+  providers: [
+    {
+      provide: PaystackClient,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>) => {
+        const secretKey = config.get('PAYSTACK_SECRET_KEY', { infer: true });
+        const publicKey = config.get('PAYSTACK_PUBLIC_KEY', { infer: true });
+        if (secretKey) return new PaystackHttpClient(secretKey, publicKey);
+        new Logger(PaymentsModule.name).warn(
+          'PAYSTACK_SECRET_KEY is not set: a fake Paystack approves every payment.',
+        );
+        return new FakePaystack();
+      },
+    },
+    CardsService,
+    PaymentsService,
+    PaystackWebhookService,
+    { provide: PAYMENT_GATEWAY, useExisting: PaymentsService },
+  ],
+  exports: [PAYMENT_GATEWAY, PaymentsService],
+})
 export class PaymentsModule {}

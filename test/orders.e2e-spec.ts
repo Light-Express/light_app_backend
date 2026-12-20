@@ -29,8 +29,9 @@ import {
 import { migrateTestDatabase } from './support/database';
 
 /**
- * /orders against a real, migrated PostgreSQL. Payments, Light Credit and notifications are
- * not built yet, so fakes stand in for their ports. Leaves test users and orders behind.
+ * /orders against a real, migrated PostgreSQL. Fakes stand in for the payment, Light Credit
+ * and notification ports, so these tests check orders alone (payments.e2e-spec covers the real
+ * payments module). Leaves test users and orders behind.
  */
 const testUrl = process.env.TEST_DATABASE_URL;
 const suite = testUrl ? describe : describe.skip;
@@ -96,11 +97,10 @@ const fakeNotifier: Notifier = {
 @Global()
 @Module({
   providers: [
-    { provide: PAYMENT_GATEWAY, useValue: fakePayments },
     { provide: CREDIT_ACCOUNT, useValue: fakeCredit },
     { provide: NOTIFIER, useValue: fakeNotifier },
   ],
-  exports: [PAYMENT_GATEWAY, CREDIT_ACCOUNT, NOTIFIER],
+  exports: [CREDIT_ACCOUNT, NOTIFIER],
 })
 class FakePortsModule {}
 
@@ -240,7 +240,10 @@ suite('orders (e2e, real database)', () => {
     const { AppModule } = await import('../src/app.module.js');
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule, FakePortsModule],
-    }).compile();
+    })
+      .overrideProvider(PAYMENT_GATEWAY)
+      .useValue(fakePayments)
+      .compile();
     app = moduleRef.createNestApplication<NestExpressApplication>();
     configureApp(app);
     await app.init();

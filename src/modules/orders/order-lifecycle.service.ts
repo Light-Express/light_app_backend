@@ -176,26 +176,33 @@ export class OrderLifecycleService {
     return activated;
   }
 
-  @OnEvent(EVENTS.paymentSucceeded, { async: true })
+  @OnEvent(EVENTS.paymentSucceeded)
   async onPaymentSucceeded(event: PaymentSucceededEvent): Promise<void> {
     if (event.kind !== 'ORDER' || !event.orderId) return;
     await this.safely('payment.succeeded', () => this.paymentSucceeded(event));
   }
 
-  @OnEvent(EVENTS.paymentFailed, { async: true })
+  @OnEvent(EVENTS.paymentFailed)
   async onPaymentFailed(event: PaymentFailedEvent): Promise<void> {
     if (event.kind !== 'ORDER' || !event.orderId) return;
     const orderId = event.orderId;
     await this.safely('payment.failed', async () => {
       // The order waits: the user can try again until it is abandoned.
-      await this.orders.update(
+      const result = await this.orders.update(
         { id: orderId, status: 'PENDING_PAYMENT', paymentStatus: 'INITIATED' },
         { paymentStatus: 'FAILED' },
       );
+      if (!result.affected) return;
+      await this.notify(event.userId, {
+        type: 'PAYMENT',
+        title: 'Payment failed',
+        body: "Payment didn't go through. Tap to try again.",
+        data: { orderId },
+      });
     });
   }
 
-  @OnEvent(EVENTS.paymentRefunded, { async: true })
+  @OnEvent(EVENTS.paymentRefunded)
   async onPaymentRefunded(event: PaymentRefundedEvent): Promise<void> {
     if (!event.orderId) return;
     const orderId = event.orderId;
@@ -271,6 +278,12 @@ export class OrderLifecycleService {
         { paymentStatus: 'REFUND_PENDING', refundAmount: event.amount },
       );
       await this.requirePayments().refund(order.id, event.amount);
+      this.notifyAfterCommit(order.userId, {
+        type: 'PAYMENT',
+        title: 'Refund on the way',
+        body: `Order ${order.code} was cancelled before your payment arrived, so ${formatNaira(event.amount)} is being refunded to your card.`,
+        data: { orderId: order.id },
+      });
     }
     // Anything else is a repeated webhook for an order that is already active.
   }

@@ -86,6 +86,10 @@ const envSchema = z
 
     // Address search and reverse geocoding. Without a key, a built-in list of Uyo places is used.
     MAPTILER_API_KEY: z.string().default(''),
+
+    // Paystack. Without a secret key, a fake Paystack approves every payment (development and tests).
+    PAYSTACK_SECRET_KEY: z.string().default(''),
+    PAYSTACK_PUBLIC_KEY: z.string().default(''),
   })
   .superRefine((env, context) => {
     if (env.NODE_ENV !== 'production') return;
@@ -132,6 +136,14 @@ const envSchema = z
         code: 'custom',
         path: ['MAPTILER_API_KEY'],
         message: 'MAPTILER_API_KEY is required in production (address search)',
+      });
+    }
+    if (!env.PAYSTACK_SECRET_KEY || !env.PAYSTACK_PUBLIC_KEY) {
+      context.addIssue({
+        code: 'custom',
+        path: ['PAYSTACK_SECRET_KEY'],
+        message:
+          'PAYSTACK_SECRET_KEY and PAYSTACK_PUBLIC_KEY are required in production',
       });
     }
   });
