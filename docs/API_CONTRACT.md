@@ -23,7 +23,7 @@ Status: ⬜ not built · ✅ built.
 | auth | `POST /auth/logout` | User | `scope: DEVICE \| ALL` | ✅ |
 | account | `GET /me` | User | | ✅ |
 | account | `PATCH /me` | User | Profile, password, `newEmail`, `themePref`, `cancelDeletion`. Avatar upload not yet (`UPLOADS_UNAVAILABLE`) | ✅ |
-| account | `DELETE /me` | User | 30-day grace. Active-order block and erasure still to come | ✅ |
+| account | `DELETE /me` | User | 30-day grace; `409 ACTIVE_ORDER` while a delivery is in progress. Erasure still to come | ✅ |
 | account | `POST /me/device-token` | User | | ⬜ |
 | addresses | `GET, POST /me/addresses` | User | Oldest first. Max 20 (`TOO_MANY_ADDRESSES`) | ✅ |
 | addresses | `PATCH, DELETE /me/addresses/:id` | User | Another user's id → `NOT_FOUND`. DELETE is idempotent (204) | ✅ |
@@ -31,13 +31,13 @@ Status: ⬜ not built · ✅ built.
 | pricing | `GET /pricing/config` | Optional | Subscribers get plan rates and `appliedPlan` | ✅ |
 | places | `GET /places/autocomplete` | User | Uyo only; returns coordinates. Never errors on provider failure (`predictions: []`). 30/min per user | ✅ |
 | places | `GET /places/reverse` | User | Falls back to `Pinned location (lat, lng)`. 30/min per user | ✅ |
-| orders | `POST /orders/quote` | User | Nearest-first; valid 10 min; `OUT_OF_SERVICE_AREA`, `DROP_SAME_AS_PICKUP`, `MAX_DROPS_EXCEEDED` | ⬜ |
-| orders | `POST /orders` | User | Multipart with photo; payment `PAYSTACK \| SAVED_CARD \| PAY_ON_DELIVERY \| CREDIT`; `QUOTE_EXPIRED` | ⬜ |
-| orders | `GET /orders`, `GET /orders/:id` | User | `tab=active\|all\|scheduled\|completed\|cancelled`, paged | ⬜ |
-| orders | `POST /orders/:id/cancel` | User | Free before a rider, fee until pickup | ⬜ |
-| orders | `POST /orders/:id/rating` | User | Within 7 days, once | ⬜ |
-| orders | `POST /orders/:id/app-feedback` | User | Once per order | ⬜ |
-| orders | `POST /orders/:id/issues` | User | Multipart; returns `ticketNumber` | ⬜ |
+| orders | `POST /orders/quote` | User | Nearest-first; valid 10 min; `OUT_OF_SERVICE_AREA`, `DROP_SAME_AS_PICKUP`, `MAX_DROPS_EXCEEDED` | ✅ |
+| orders | `POST /orders` | User | JSON, or multipart (`payload` + `packagePhoto`; photo not stored yet); card payments `503 PAYMENTS_UNAVAILABLE` until payments is built; payment `PAYSTACK \| SAVED_CARD \| PAY_ON_DELIVERY \| CREDIT`; `QUOTE_EXPIRED` | ✅ |
+| orders | `GET /orders`, `GET /orders/:id` | User | `tab=active\|all\|scheduled\|completed\|cancelled`, paged | ✅ |
+| orders | `POST /orders/:id/cancel` | User | Free before a rider, fee until pickup | ✅ |
+| orders | `POST /orders/:id/rating` | User | Within 7 days, once | ✅ |
+| orders | `POST /orders/:id/app-feedback` | User | Once per order | ✅ |
+| orders | `POST /orders/:id/issues` | User | Multipart; returns `ticketNumber`. Built with `support` | ⬜ |
 | orders | `GET /orders/:id/receipt` | User | In the PRD; the app builds receipts on the phone | ⬜ |
 | promos | `POST /promos/validate` | User | | ✅ |
 | payments | `POST /payments/verify` | User | Idempotent by reference; the only way the app learns of success | ⬜ |
