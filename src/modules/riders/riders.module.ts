@@ -1,5 +1,37 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { RIDER_DIRECTORY } from '../../common/ports/rider-directory.port';
+import { AppConfigModule } from '../app-config/app-config.module';
+import { OrdersModule } from '../orders/orders.module';
+import { UsersModule } from '../users/users.module';
+import { AssignmentStrategy } from './dispatch/assignment.port';
+import { DispatchService } from './dispatch/dispatch.service';
+import { NearestRiderStrategy } from './dispatch/nearest-rider.adapter';
+import { OrderOffer } from './entities/order-offer.entity';
+import { Rider } from './entities/rider.entity';
+import { RidersService } from './riders.service';
 
-/** Riders and assignment (automatic, then UNASSIGNED for an admin). Light Rider and Light Admin routes come later. */
-@Module({})
+/**
+ * Riders and dispatch: profiles, online status and location, offers (nearest first, Express
+ * first), the 10-minute UNASSIGNED rule, and the provisional Light Rider and Light Admin routes.
+ * Status changes go through orders (`DeliveryService`, `OrderLifecycleService`).
+ *
+ * Global so the `RIDER_DIRECTORY` port reaches orders without orders importing this module.
+ */
+@Global()
+@Module({
+  imports: [
+    TypeOrmModule.forFeature([Rider, OrderOffer]),
+    AppConfigModule,
+    UsersModule,
+    OrdersModule,
+  ],
+  providers: [
+    RidersService,
+    DispatchService,
+    { provide: AssignmentStrategy, useClass: NearestRiderStrategy },
+    { provide: RIDER_DIRECTORY, useExisting: RidersService },
+  ],
+  exports: [RIDER_DIRECTORY],
+})
 export class RidersModule {}
