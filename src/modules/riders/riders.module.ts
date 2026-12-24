@@ -14,6 +14,11 @@ import { Rider } from './entities/rider.entity';
 import { RidersController } from './riders.controller';
 import { RidersJobs } from './riders.jobs';
 import { RidersService } from './riders.service';
+import { DevController } from './simulator/dev.controller';
+import {
+  SIMULATION_TICK_MS,
+  SimulatorService,
+} from './simulator/simulator.service';
 
 /**
  * Riders and dispatch: profiles, online status and location, offers (nearest first, Express
@@ -30,12 +35,19 @@ import { RidersService } from './riders.service';
     UsersModule,
     OrdersModule,
   ],
-  controllers: [RidersController, AdminOrdersController, AdminRidersController],
+  controllers: [
+    RidersController,
+    AdminOrdersController,
+    AdminRidersController,
+    DevController,
+  ],
   providers: [
     RidersService,
     DispatchService,
     { provide: AssignmentStrategy, useClass: NearestRiderStrategy },
     RidersJobs,
+    SimulatorService,
+    { provide: SIMULATION_TICK_MS, useValue: 1500 },
     { provide: RIDER_DIRECTORY, useExisting: RidersService },
   ],
   exports: [RIDER_DIRECTORY],
