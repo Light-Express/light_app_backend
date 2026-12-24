@@ -4,6 +4,8 @@ import { RIDER_DIRECTORY } from '../../common/ports/rider-directory.port';
 import { AppConfigModule } from '../app-config/app-config.module';
 import { OrdersModule } from '../orders/orders.module';
 import { UsersModule } from '../users/users.module';
+import { AdminOrdersController } from './admin-orders.controller';
+import { AdminRidersController } from './admin-riders.controller';
 import { AssignmentStrategy } from './dispatch/assignment.port';
 import { DispatchService } from './dispatch/dispatch.service';
 import { NearestRiderStrategy } from './dispatch/nearest-rider.adapter';
@@ -28,7 +30,7 @@ import { RidersService } from './riders.service';
     UsersModule,
     OrdersModule,
   ],
-  controllers: [RidersController],
+  controllers: [RidersController, AdminOrdersController, AdminRidersController],
   providers: [
     RidersService,
     DispatchService,
