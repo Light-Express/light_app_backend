@@ -97,10 +97,25 @@ function toRefund(order: Order): RefundInfo | undefined {
   return { status, amount: order.refundAmount };
 }
 
+export function toPackageDetails(order: Order): PackageDetails {
+  return {
+    category: order.package.category,
+    size: order.package.size,
+    description: order.package.description,
+    fragile: order.package.fragile,
+    photoUri: order.packagePhotoUrl ?? undefined,
+    declaredValue: order.package.declaredValue,
+  };
+}
+
 /** The order as its owner sees it. Expects `stops`, `events` and `rating` to be loaded. */
 export function toOrderResponse(
   order: Order,
   readOtp: (stored: string) => string,
+  rider: {
+    profile: RiderResponse;
+    location: RiderLocationResponse | null;
+  } | null,
 ): OrderResponse {
   const stops = [...(order.stops ?? [])].sort(
     (a, b) => a.sequence - b.sequence,
@@ -123,14 +138,7 @@ export function toOrderResponse(
     deliveryType: order.deliveryType,
     scheduledFor: order.scheduledFor?.toISOString() ?? null,
     createdAt: order.createdAt.toISOString(),
-    package: {
-      category: order.package.category,
-      size: order.package.size,
-      description: order.package.description,
-      fragile: order.package.fragile,
-      photoUri: order.packagePhotoUrl ?? undefined,
-      declaredValue: order.package.declaredValue,
-    },
+    package: toPackageDetails(order),
     stops: stops.map((stop) => toStopResponse(stop, readOtp)),
     subtotal: order.subtotal,
     discount: order.discount,
@@ -139,9 +147,8 @@ export function toOrderResponse(
     paymentMethod: order.paymentMethod ?? undefined,
     creditUsed: order.creditUsed > 0 ? order.creditUsed : undefined,
     creditReturned: order.creditReturned ?? undefined,
-    // The riders module fills these in.
-    rider: null,
-    riderLocation: null,
+    rider: rider ? rider.profile : null,
+    riderLocation: rider ? rider.location : null,
     etaMinutes: order.etaMinutes ?? undefined,
     events: events.map((event) => toEventResponse(event)),
     refund: toRefund(order),
@@ -213,7 +220,7 @@ export class QuoteDto implements QuoteResponse {
   planApplied?: AppliedPlanDto;
 }
 
-class PackageDetailsDto implements PackageDetails {
+export class PackageDetailsDto implements PackageDetails {
   @ApiProperty({ enum: PACKAGE_CATEGORIES })
   category: PackageCategory;
 
@@ -310,7 +317,7 @@ class OrderEventDto implements OrderEventResponse {
   createdAt: string;
 }
 
-class RiderDto implements RiderResponse {
+export class RiderDto implements RiderResponse {
   @ApiProperty({ type: String, format: 'uuid' })
   id: string;
 

@@ -61,7 +61,7 @@ const ClientIdField = () =>
     Length(1, 64),
   );
 
-const ContactNameField = () =>
+export const ContactNameField = () =>
   applyDecorators(
     ApiField({ type: String, minLength: 2, maxLength: 80, example: 'Ada Obi' }),
     Trim(),
@@ -69,7 +69,7 @@ const ContactNameField = () =>
     Length(2, 80, { message: 'Enter a name of 2 to 80 characters' }),
   );
 
-const OptionalText = (maxLength: number, docs: FieldDocs) =>
+export const OptionalText = (maxLength: number, docs: FieldDocs) =>
   applyDecorators(
     ApiField({ type: String, maxLength, required: false }, docs),
     IsOptional(),
@@ -78,7 +78,7 @@ const OptionalText = (maxLength: number, docs: FieldDocs) =>
     MaxLength(maxLength),
   );
 
-const Nested = <T>(type: () => new () => T, docs?: FieldDocs) =>
+export const Nested = <T>(type: () => new () => T, docs?: FieldDocs) =>
   applyDecorators(ApiField({ type }, docs), ValidateNested(), Type(type));
 
 const NestedList = <T>(

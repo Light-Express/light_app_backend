@@ -31,11 +31,24 @@ export class AppSettingsService {
     return (await this.all())[key];
   }
 
-  /** GET /app/config. A disabled or missing banner is left out, as the app expects. */
+  /**
+   * GET /app/config. A disabled or missing banner is left out, as the app expects. Dispatch
+   * settings are server-only and never listed here.
+   */
   async appConfig(): Promise<AppConfig> {
-    const { promoBanner, ...config } = await this.all();
-    const showBanner = config.featureFlags.promoBanner && promoBanner;
-    return showBanner ? { ...config, promoBanner } : config;
+    const settings = await this.all();
+    const config: AppConfig = {
+      minAppVersion: settings.minAppVersion,
+      storeUrl: settings.storeUrl,
+      featureFlags: settings.featureFlags,
+      serviceArea: settings.serviceArea,
+      operatingHours: settings.operatingHours,
+      support: settings.support,
+    };
+    if (settings.featureFlags.promoBanner && settings.promoBanner) {
+      config.promoBanner = settings.promoBanner;
+    }
+    return config;
   }
 
   /** Forget the cached settings on every instance, e.g. after an admin edit. */

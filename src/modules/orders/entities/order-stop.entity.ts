@@ -59,6 +59,10 @@ export class OrderStop extends BaseEntity {
   @Column({ type: 'varchar', length: 200, nullable: true })
   deliveryOtpEnc: string | null;
 
+  /** Wrong delivery codes typed by the rider; at 5 the drop is locked until support unlocks it. */
+  @Column({ type: 'smallint', default: 0 })
+  otpAttempts: number;
+
   @Column({ type: 'varchar', length: 512, nullable: true })
   podPhotoUrl: string | null;
 

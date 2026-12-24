@@ -34,6 +34,20 @@ export interface SupportContacts {
   email: string;
 }
 
+/** How riders are found for an order (server only, never sent to the app). */
+export interface DispatchSettings {
+  /** Riders this far from the pickup are offered the order. */
+  radiusKm: number;
+  /** How long a rider has to accept an offer. */
+  offerSeconds: number;
+  /** Offers per round; after that the order waits a minute and starts again. */
+  maxOffersPerRound: number;
+  /** With no rider by then, the order goes UNASSIGNED and admins are alerted. */
+  unassignedAfterMinutes: number;
+  /** Riders whose last location is older are treated as away. */
+  freshLocationSeconds: number;
+}
+
 /** One `app_settings` row per key. */
 export interface AppSettings {
   minAppVersion: string;
@@ -43,11 +57,15 @@ export interface AppSettings {
   serviceArea: ServiceArea;
   operatingHours: OperatingHours;
   support: SupportContacts;
+  dispatch: DispatchSettings;
 }
 
 export type AppSettingKey = keyof AppSettings;
 
-export interface AppConfig extends Omit<AppSettings, 'promoBanner'> {
+export interface AppConfig extends Omit<
+  AppSettings,
+  'promoBanner' | 'dispatch'
+> {
   promoBanner?: PromoBanner;
 }
 
@@ -78,5 +96,12 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
     phone: '+2348000000000',
     whatsapp: '+2348000000000',
     email: 'support@lightexpress.ng',
+  },
+  dispatch: {
+    radiusKm: 5,
+    offerSeconds: 30,
+    maxOffersPerRound: 5,
+    unassignedAfterMinutes: 10,
+    freshLocationSeconds: 60,
   },
 };

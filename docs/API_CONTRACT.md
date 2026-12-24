@@ -60,5 +60,32 @@ Status: ⬜ not built · ✅ built.
 | referrals | `GET /referrals/summary`, `GET /referrals` | User | `status=ACTIVATED\|PENDING` | ⬜ |
 | waitlist | `POST /waitlist` | User | `{ service, subscribed }`; returns the user | ⬜ |
 
+For demos without a rider app: `POST /dev/orders/:id/simulate` (the order's customer or an admin; 404 in
+production) plays a simulated rider through an order waiting for a rider, with real statuses, locations and
+notifications.
+
+## Light Rider and Light Admin (provisional)
+
+Built so the whole delivery can run end to end; replace when those apps are specced. Access: **Rider** (role
+RIDER with a rider profile), **Admin** (role ADMIN).
+
+| Module | Method and path | Access | Notes | Status |
+| --- | --- | --- | --- | --- |
+| riders | `GET /rider/me` | Rider | Profile, status, latest location | ✅ |
+| riders | `POST /rider/status` | Rider | `ONLINE` / `OFFLINE`; `RIDER_BUSY` while on a delivery | ✅ |
+| riders | `POST /rider/location` | Rider | Every ~5 s on a job; returns the ETA to the next stop; emits `rider.location` | ✅ |
+| riders | `GET /rider/offers` | Rider | Open requests, 30 s each, one rider at a time | ✅ |
+| riders | `POST /rider/offers/:id/accept`, `/decline` | Rider | `OFFER_UNAVAILABLE`, `RIDER_BUSY` | ✅ |
+| riders | `GET /rider/orders/current` | Rider | `{ order }` or `{ order: null }`; never delivery codes | ✅ |
+| riders | `POST /rider/orders/:id/arrived-pickup`, `/picked-up` | Rider | | ✅ |
+| riders | `POST /rider/orders/:id/stops/:stopId/arrived`, `/fail`, `/return` | Rider | Drops in order (`STOP_OUT_OF_ORDER`) | ✅ |
+| riders | `POST /rider/orders/:id/stops/:stopId/deliver` | Rider | Multipart `payload` (`otp`, `receivedBy?`) + `podPhoto` (required, not stored yet); `INVALID_DELIVERY_OTP`, 5 tries then `OTP_LOCKED` | ✅ |
+| riders | `GET /admin/orders`, `GET /admin/orders/:id` | Admin | `?status=&page=`; `{ order, customer, riderId, searchingSince }` | ✅ |
+| riders | `POST /admin/orders/:id/assign` | Admin | From SEARCHING_RIDER or UNASSIGNED | ✅ |
+| riders | `POST /admin/orders/:id/cancel` | Admin | `{ reason, fee? }`, even in transit | ✅ |
+| riders | `PATCH /admin/orders/:id/stops/:stopId` | Admin | Drops not reached yet; new phone gets the code by SMS | ✅ |
+| riders | `POST /admin/orders/:id/stops/:stopId/unlock-code` | Admin | After 5 wrong delivery codes | ✅ |
+| riders | `GET /admin/riders`, `POST /admin/riders` | Admin | Creates the RIDER login and profile | ✅ |
+
 The detailed business rules (pricing, order states, the credit ledger, renewal) are in the PRD and in the app's
 `docs/SUBSCRIPTIONS.md` and `docs/PRD_COVERAGE.md`.

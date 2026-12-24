@@ -14,6 +14,7 @@ export async function migrateTestDatabase(testUrl: string): Promise<void> {
     MAPTILER_API_KEY: '',
     PAYSTACK_SECRET_KEY: '',
     PAYSTACK_PUBLIC_KEY: '',
+    JOBS_ENABLED: 'false',
   });
   const { databaseOptions } =
     await import('../../src/database/database.options.js');
@@ -28,6 +29,8 @@ export async function migrateTestDatabase(testUrl: string): Promise<void> {
     import('../../src/database/migrations/1797485521781-CreatePromos.js'),
     import('../../src/database/migrations/1797763412913-CreateOrders.js'),
     import('../../src/database/migrations/1797774092230-CreatePayments.js'),
+    import('../../src/database/migrations/1797927740926-AddDeliveryProgress.js'),
+    import('../../src/database/migrations/1797927740927-CreateRiders.js'),
   ]);
 
   const migrator = new DataSource({
