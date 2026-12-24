@@ -9,6 +9,8 @@ import { DispatchService } from './dispatch/dispatch.service';
 import { NearestRiderStrategy } from './dispatch/nearest-rider.adapter';
 import { OrderOffer } from './entities/order-offer.entity';
 import { Rider } from './entities/rider.entity';
+import { RidersController } from './riders.controller';
+import { RidersJobs } from './riders.jobs';
 import { RidersService } from './riders.service';
 
 /**
@@ -26,10 +28,12 @@ import { RidersService } from './riders.service';
     UsersModule,
     OrdersModule,
   ],
+  controllers: [RidersController],
   providers: [
     RidersService,
     DispatchService,
     { provide: AssignmentStrategy, useClass: NearestRiderStrategy },
+    RidersJobs,
     { provide: RIDER_DIRECTORY, useExisting: RidersService },
   ],
   exports: [RIDER_DIRECTORY],
