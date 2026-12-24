@@ -30,8 +30,8 @@ export class PricingSettings {
   @Column({ type: 'int' })
   standardAdditionalDropIncrement: number;
 
-  @Column({ type: 'varchar', length: 40 })
-  standardEtaPromise: string;
+  @Column({ type: 'varchar', length: 40, nullable: true })
+  standardEtaPromise: string | null;
 
   @Column({ type: 'int' })
   expressFirstDropPrice: number;
@@ -39,8 +39,8 @@ export class PricingSettings {
   @Column({ type: 'int' })
   expressAdditionalDropIncrement: number;
 
-  @Column({ type: 'varchar', length: 40 })
-  expressEtaPromise: string;
+  @Column({ type: 'varchar', length: 40, nullable: true })
+  expressEtaPromise: string | null;
 
   @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt: Date;

@@ -4,6 +4,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
+import { devOtpMiddleware } from './common/dev-otp';
 import type { Env } from './config/env';
 import { ErrorCode } from './common/errors/error-codes';
 
@@ -25,6 +26,7 @@ export function configureApp(app: NestExpressApplication): void {
       },
     }),
   );
+  if (config.get('DEV_EXPOSE_OTP', { infer: true })) app.use(devOtpMiddleware);
   app.use(compression());
   app.enableCors({
     origin: production ? origins : true,

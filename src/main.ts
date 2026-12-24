@@ -19,6 +19,13 @@ async function bootstrap(): Promise<void> {
   app.useLogger(app.get(Logger));
   configureApp(app);
   const config = app.get<ConfigService<Env, true>>(ConfigService);
+  if (config.get('DEV_EXPOSE_OTP', { infer: true })) {
+    app
+      .get(Logger)
+      .warn(
+        'DEV_EXPOSE_OTP is on: OTP codes are returned in the X-Dev-Otp header. Insecure; turn it off before launch.',
+      );
+  }
   if (
     swaggerEnabled({
       NODE_ENV: config.get('NODE_ENV', { infer: true }),
