@@ -104,6 +104,10 @@ export class OrderLifecycleService {
     }
     const update: Partial<Order> = { ...changes, status: to };
     if (isClosed(to)) update.closedAt = new Date();
+    if (to === 'SEARCHING_RIDER') {
+      update.searchingSince = new Date();
+      update.riderId = null;
+    }
 
     // The status in the WHERE makes a simultaneous change (a payment and a cancel) lose cleanly.
     const { affected } = await this.orders.update(
@@ -125,6 +129,7 @@ export class OrderLifecycleService {
       from,
       to,
       etaMinutes: update.etaMinutes ?? undefined,
+      riderId: changes.riderId ?? order.riderId ?? undefined,
     };
     runOnTransactionCommit(() =>
       this.emitter.emit(EVENTS.orderStatusChanged, event),
@@ -301,7 +306,8 @@ export class OrderLifecycleService {
     await this.promos.releaseForOrder(order.id);
   }
 
-  private async sendDeliveryCodes(code: string, drops: OrderStop[]) {
+  /** Texts each recipient their delivery code. A failed SMS is logged, never thrown. */
+  async sendDeliveryCodes(code: string, drops: OrderStop[]) {
     for (const drop of drops) {
       if (!drop.deliveryOtpEnc) continue;
       const otp = this.encryption.decrypt(drop.deliveryOtpEnc);

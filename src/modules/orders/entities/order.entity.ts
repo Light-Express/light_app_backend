@@ -91,9 +91,16 @@ export class Order extends BaseEntity {
   @Column({ type: 'int', nullable: true })
   refundAmount: number | null;
 
-  /** The foreign key to `riders` is added with the riders table. */
+  /**
+   * No foreign key: `riders` imports orders, so a relation here would make the modules depend on
+   * each other. The riders module checks the rider exists before setting it.
+   */
   @Column({ type: 'uuid', nullable: true })
   riderId: string | null;
+
+  /** When the current rider search started; after 10 minutes the order goes UNASSIGNED. */
+  @Column({ type: 'timestamptz', nullable: true })
+  searchingSince: Date | null;
 
   @Column({ type: 'int', nullable: true })
   etaMinutes: number | null;
