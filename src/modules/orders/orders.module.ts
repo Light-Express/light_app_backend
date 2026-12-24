@@ -14,6 +14,7 @@ import { OrderLifecycleService } from './order-lifecycle.service';
 import { OrderViews } from './order-views.service';
 import { OrdersAdminService } from './orders-admin.service';
 import { OrdersController } from './orders.controller';
+import { OrdersJobs } from './orders.jobs';
 import { OrdersService } from './orders.service';
 import { QuotesService } from './quotes.service';
 
@@ -47,6 +48,7 @@ import { QuotesService } from './quotes.service';
     OrderViews,
     DeliveryService,
     OrdersAdminService,
+    OrdersJobs,
   ],
   exports: [
     OrdersService,
