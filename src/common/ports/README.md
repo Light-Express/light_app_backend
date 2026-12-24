@@ -14,6 +14,7 @@ provides it yet.
 | `payment-gateway.port.ts` | orders  | payments      |
 | `credit-account.port.ts`  | orders  | credit        |
 | `notifier.port.ts`        | orders  | notifications |
+| `rider-directory.port.ts` | orders  | riders        |
 
 ## Ports inside a module
 

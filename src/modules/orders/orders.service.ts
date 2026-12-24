@@ -40,13 +40,13 @@ import type {
   OrderDropDto,
   RateOrderDto,
 } from './dto/order.dto';
-import { toOrderResponse } from './dto/order.response';
 import { OrderEvent } from './entities/order-event.entity';
 import { OrderRating } from './entities/order-rating.entity';
 import { OrderStop } from './entities/order-stop.entity';
 import { Order } from './entities/order.entity';
 import type { Quote } from './entities/quote.entity';
 import { OrderLifecycleService } from './order-lifecycle.service';
+import { OrderViews } from './order-views.service';
 import {
   cancelPolicy,
   ORDERS_PAGE_SIZE,
@@ -96,6 +96,7 @@ export class OrdersService {
     private readonly ratings: Repository<OrderRating>,
     private readonly quotes: QuotesService,
     private readonly lifecycle: OrderLifecycleService,
+    private readonly views: OrderViews,
     private readonly pricing: PricingService,
     private readonly promos: PromosService,
     private readonly settings: AppSettingsService,
@@ -173,7 +174,7 @@ export class OrdersService {
     });
     const page = toPage(rows, query.page, ORDERS_PAGE_SIZE);
     return {
-      items: page.items.map((order) => this.view(order)),
+      items: await this.views.many(page.items),
       page: page.page,
       hasMore: page.hasMore,
     };
@@ -181,7 +182,7 @@ export class OrdersService {
 
   /** GET /orders/:id */
   async get(userId: string, orderId: string): Promise<OrderResponse> {
-    return this.view(await this.findOwned(userId, orderId, true));
+    return this.views.one(await this.findOwned(userId, orderId, true));
   }
 
   /** POST /orders/:id/cancel. Cancelling twice returns the cancelled order. */
@@ -567,10 +568,6 @@ export class OrdersService {
       );
     }
     return order;
-  }
-
-  private view(order: Order): OrderResponse {
-    return toOrderResponse(order, (stored) => this.encryption.decrypt(stored));
   }
 
   private requireCredit(): CreditAccount {
