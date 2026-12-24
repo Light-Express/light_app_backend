@@ -9,6 +9,7 @@ import { OrderRating } from './entities/order-rating.entity';
 import { OrderStop } from './entities/order-stop.entity';
 import { Order } from './entities/order.entity';
 import { Quote } from './entities/quote.entity';
+import { DeliveryService } from './delivery.service';
 import { OrderLifecycleService } from './order-lifecycle.service';
 import { OrderViews } from './order-views.service';
 import { OrdersController } from './orders.controller';
@@ -37,7 +38,18 @@ import { QuotesService } from './quotes.service';
     PromosModule,
   ],
   controllers: [OrdersController],
-  providers: [QuotesService, OrdersService, OrderLifecycleService, OrderViews],
-  exports: [OrdersService, OrderLifecycleService, QuotesService],
+  providers: [
+    QuotesService,
+    OrdersService,
+    OrderLifecycleService,
+    OrderViews,
+    DeliveryService,
+  ],
+  exports: [
+    OrdersService,
+    OrderLifecycleService,
+    QuotesService,
+    DeliveryService,
+  ],
 })
 export class OrdersModule {}
