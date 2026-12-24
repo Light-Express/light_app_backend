@@ -57,10 +57,11 @@ By convention:
 Intended dependency direction (an arrow means "may use"):
 
 ```
-orders         → pricing, promos, places, app-config; payments, credit, notifications through ports in common/ports
+orders         → pricing, promos, places, app-config; payments, credit, notifications, riders through ports in common/ports
 pricing        → subscriptions (plan rates, through the LIVE_PLAN_PROVIDER port in common/ports)
 subscriptions  → credit, payments, notifications
 payments       → users; orders (read only: the verify response returns the order)
+riders         → orders (DeliveryService, OrderLifecycleService, OrdersAdminService), users, app-config
 tracking       → orders
 auth           → users, email
 account        → auth, users, orders (deliveries in progress)
@@ -71,6 +72,24 @@ anything: it publishes `payment.succeeded` / `payment.failed` / `payment.refunde
 handle those. `PaymentsService` emits with `emitAsync`, so by the time `/payments/verify` answers, the listeners
 are done and the controller can read the order back. `PaymentsModule` is `@Global()` so orders gets the
 `PAYMENT_GATEWAY` port without importing it.
+
+Riders work the same way. Every order and stop status change stays in `orders` (`DeliveryService` for the rider's
+steps, `OrderLifecycleService.transition` for the status); `riders` owns profiles, offers and dispatch and calls
+those services. Orders shows the rider through the `RIDER_DIRECTORY` port that the global `RidersModule`
+provides. `orders.rider_id` has no foreign key: declaring the relation would make orders import riders.
+
+## Scheduled jobs
+
+`@nestjs/schedule` crons in each module's `*.jobs.ts`, run through `JobRunner` (`common/jobs`), which takes a
+Postgres advisory lock inside a transaction so only one instance runs a job at a time (transaction locks work
+through Neon's pooler). `JOBS_ENABLED=false` turns them off; the e2e tests do that and call the jobs directly.
+
+| Job | Every | Owner |
+| --- | --- | --- |
+| Abandon orders unpaid for 30 minutes | 1 min | orders |
+| Release scheduled orders 30 minutes before their time | 1 min | orders |
+| Dispatch: expire offers, UNASSIGNED after 10 minutes, next offers | 30 s | riders |
+| Re-check checkouts nobody verified | 10 min | payments |
 
 ## HTTP contract
 
@@ -137,7 +156,7 @@ grace period (needs scheduled jobs), avatar upload (needs file storage), and cle
 2. ~~`app-config`, `content`, `addresses`, `places`~~ (done)
 3. ~~`pricing`, `promos`, `orders`~~ (done; issues and receipt come with `support`)
 4. ~~`payments` (Paystack, webhook, saved cards)~~ (done)
-5. `riders`, `tracking`, `notifications`
+5. ~~`riders`~~ (done; dispatch, rider and admin routes, dev simulator), `tracking`, `notifications`
 6. `subscriptions`, `credit`
 7. `support`, `referrals`, `waitlist`
 
@@ -147,7 +166,7 @@ Add each with the first feature that needs it.
 
 | Need | First needed by | Likely choice |
 | --- | --- | --- |
-| Scheduled and delayed jobs (scheduled orders, 30-minute abandoned payments, plan expiry, reminders) | orders, payments | BullMQ on Redis |
+| Job retries, back-off and fan-out (if cron jobs are not enough) | subscriptions | BullMQ on Redis |
 | WebSockets (`/ws/orders/:id`, socket.io) | tracking | `@nestjs/websockets` + socket.io |
 | File storage (avatars, package, proof-of-delivery and chat photos) | users, orders | S3-compatible storage behind a `storage` module |
 | Push notifications | notifications | Firebase Cloud Messaging |

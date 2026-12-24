@@ -40,13 +40,13 @@ import type {
   OrderDropDto,
   RateOrderDto,
 } from './dto/order.dto';
-import { toOrderResponse } from './dto/order.response';
 import { OrderEvent } from './entities/order-event.entity';
 import { OrderRating } from './entities/order-rating.entity';
 import { OrderStop } from './entities/order-stop.entity';
 import { Order } from './entities/order.entity';
 import type { Quote } from './entities/quote.entity';
 import { OrderLifecycleService } from './order-lifecycle.service';
+import { OrderViews } from './order-views.service';
 import {
   cancelPolicy,
   ORDERS_PAGE_SIZE,
@@ -96,6 +96,7 @@ export class OrdersService {
     private readonly ratings: Repository<OrderRating>,
     private readonly quotes: QuotesService,
     private readonly lifecycle: OrderLifecycleService,
+    private readonly views: OrderViews,
     private readonly pricing: PricingService,
     private readonly promos: PromosService,
     private readonly settings: AppSettingsService,
@@ -173,7 +174,7 @@ export class OrdersService {
     });
     const page = toPage(rows, query.page, ORDERS_PAGE_SIZE);
     return {
-      items: page.items.map((order) => this.view(order)),
+      items: await this.views.many(page.items),
       page: page.page,
       hasMore: page.hasMore,
     };
@@ -181,7 +182,7 @@ export class OrdersService {
 
   /** GET /orders/:id */
   async get(userId: string, orderId: string): Promise<OrderResponse> {
-    return this.view(await this.findOwned(userId, orderId, true));
+    return this.views.one(await this.findOwned(userId, orderId, true));
   }
 
   /** POST /orders/:id/cancel. Cancelling twice returns the cancelled order. */
@@ -204,9 +205,26 @@ export class OrdersService {
       );
     }
 
+    await this.cancelWithFee(order, {
+      reason: reason?.trim() || null,
+      fee: policy.fee,
+      label: 'Order cancelled',
+    });
+    return this.get(userId, orderId);
+  }
+
+  /**
+   * Cancels with `fee` kept: from Light Credit first, then from the card payment; the rest goes
+   * back. The customer's cancel and support's cancel both end here.
+   */
+  @Transactional()
+  async cancelWithFee(
+    order: Order,
+    input: { reason: string | null; fee: number; label: string },
+  ): Promise<void> {
     const paid = order.paymentStatus === 'SUCCESS';
     const split = splitCancellation({
-      fee: policy.fee,
+      fee: input.fee,
       total: order.total,
       creditUsed: order.creditUsed,
       cardPaid: paid,
@@ -220,28 +238,31 @@ export class OrdersService {
     let creditReturned: number | null = null;
     if (order.creditUsed > 0) creditReturned = split.creditReturned;
 
-    await this.lifecycle.transition(order, 'CANCELLED', 'Order cancelled', {
-      cancelReason: reason?.trim() || null,
+    await this.lifecycle.transition(order, 'CANCELLED', input.label, {
+      cancelReason: input.reason,
       paymentStatus,
       refundAmount,
       creditReturned,
     });
 
     if (order.creditUsed > 0) {
-      await this.requireCredit().release(userId, order.id, split.feeFromCredit);
+      await this.requireCredit().release(
+        order.userId,
+        order.id,
+        split.feeFromCredit,
+      );
     }
     if (split.refund > 0) {
       await this.lifecycle.requirePayments().refund(order.id, split.refund);
     }
     if (!paid) await this.promos.releaseForOrder(order.id);
 
-    this.lifecycle.notifyAfterCommit(userId, {
+    this.lifecycle.notifyAfterCommit(order.userId, {
       type: 'PAYMENT',
       title: 'Order cancelled',
       body: this.cancelledMessage(order.code, creditReturned, split.refund),
       data: { orderId: order.id },
     });
-    return this.get(userId, orderId);
   }
 
   /** POST /orders/:id/rating: once, within 7 days of completion. */
@@ -567,10 +588,6 @@ export class OrdersService {
       );
     }
     return order;
-  }
-
-  private view(order: Order): OrderResponse {
-    return toOrderResponse(order, (stored) => this.encryption.decrypt(stored));
   }
 
   private requireCredit(): CreditAccount {

@@ -11,7 +11,7 @@ export interface NotificationMessage {
   title: string;
   body: string;
   /** Opens the related screen, e.g. `{ orderId }`. */
-  data?: { orderId?: string; ticketId?: string };
+  data?: { orderId?: string; ticketId?: string; offerId?: string };
 }
 
 export interface Notifier {

@@ -140,6 +140,56 @@ export interface OrderResponse {
   closedAt?: string;
 }
 
+/** A stop as the rider sees it: no delivery code and no price. */
+export interface RiderStopResponse {
+  id: string;
+  type: StopType;
+  sequence: number;
+  address: string;
+  lat: number;
+  lng: number;
+  contactName: string;
+  contactPhone: string;
+  notes?: string;
+  status: StopStatus;
+  receivedBy?: string;
+  completedAt?: string;
+  failReason?: string;
+  /** Too many wrong delivery codes: support has to unlock the drop. */
+  otpLocked: boolean;
+}
+
+/** GET /rider/orders/current and the rider's delivery actions. */
+export interface RiderOrderResponse {
+  id: string;
+  code: string;
+  status: OrderStatus;
+  deliveryType: DeliveryType;
+  createdAt: string;
+  package: PackageDetails;
+  /** Pickup first, then drops in the order they must be visited. */
+  stops: RiderStopResponse[];
+  paymentMethod?: string;
+  etaMinutes?: number;
+}
+
+export interface OrderCustomer {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string;
+}
+
+/** The order as support sees it (Light Admin, provisional). */
+export interface AdminOrderResponse {
+  /** Exactly what the customer sees. */
+  order: OrderResponse;
+  customer: OrderCustomer;
+  riderId: string | null;
+  /** When the current rider search started. */
+  searchingSince?: string;
+}
+
 /** POST /orders. `payment` is what is left to pay by card, or `null` when nothing is. */
 export interface CreateOrderResponse {
   order: OrderResponse;

@@ -44,8 +44,10 @@ export class UsersService {
     return user.passwordHash;
   }
 
+  /** A customer by default; admin creates riders with `role` and a verified email. */
   async create(
-    data: Pick<User, 'fullName' | 'email' | 'phone' | 'passwordHash'>,
+    data: Pick<User, 'fullName' | 'email' | 'phone' | 'passwordHash'> &
+      Partial<Pick<User, 'role' | 'emailVerifiedAt'>>,
   ): Promise<User> {
     try {
       return await this.users.save(this.users.create(data));

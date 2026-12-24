@@ -58,8 +58,21 @@ describe('AppSettingsService', () => {
 
   it('builds the full app config, banner included when enabled', async () => {
     const { service } = build([]);
-    const { promoBanner, ...rest } = DEFAULT_APP_SETTINGS;
-    expect(await service.appConfig()).toEqual({ ...rest, promoBanner });
+    const defaults = DEFAULT_APP_SETTINGS;
+    expect(await service.appConfig()).toEqual({
+      minAppVersion: defaults.minAppVersion,
+      storeUrl: defaults.storeUrl,
+      featureFlags: defaults.featureFlags,
+      serviceArea: defaults.serviceArea,
+      operatingHours: defaults.operatingHours,
+      support: defaults.support,
+      promoBanner: defaults.promoBanner,
+    });
+  });
+
+  it('never sends the dispatch settings to the app', async () => {
+    const { service } = build([]);
+    expect(await service.appConfig()).not.toHaveProperty('dispatch');
   });
 
   it('leaves the banner out when its flag is off or it is null', async () => {

@@ -1,4 +1,4 @@
-import type { OrderStatus } from './order';
+import type { OrderStatus, StopStatus } from './order';
 import type { PaymentPurpose } from './payment';
 
 /**
@@ -13,6 +13,9 @@ export const EVENTS = {
   orderActivated: 'order.activated',
   orderStatusChanged: 'order.status_changed',
   orderRated: 'order.rated',
+  orderStopChanged: 'order.stop_changed',
+  orderUnassigned: 'order.unassigned',
+  riderLocation: 'rider.location',
 } as const;
 
 export interface PaymentSucceededEvent {
@@ -57,6 +60,8 @@ export interface OrderStatusChangedEvent {
   from: OrderStatus;
   to: OrderStatus;
   etaMinutes?: number;
+  /** The rider on the order: the new one on assignment, the previous one when they leave it. */
+  riderId?: string;
 }
 
 /** For the rider's average rating. */
@@ -64,4 +69,31 @@ export interface OrderRatedEvent {
   orderId: string;
   riderId: string;
   stars: number;
+}
+
+/** A drop moved on (EN_ROUTE, ARRIVED, DELIVERED, FAILED, RETURNED). For live tracking. */
+export interface OrderStopChangedEvent {
+  orderId: string;
+  userId: string;
+  stopId: string;
+  status: StopStatus;
+  podPhotoUrl?: string;
+  receivedBy?: string;
+  completedAt?: string;
+}
+
+/** Nobody took the order within 10 minutes: an admin has to assign a rider. */
+export interface OrderUnassignedEvent {
+  orderId: string;
+  code: string;
+}
+
+/** The rider on an active order moved. For live tracking. */
+export interface RiderLocationEvent {
+  orderId: string;
+  lat: number;
+  lng: number;
+  heading?: number;
+  at: string;
+  etaMinutes?: number;
 }

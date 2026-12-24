@@ -11,6 +11,16 @@ describe('validateEnv', () => {
     expect(env.JWT_ACCESS_TTL).toBe('15m');
     expect(env.DATABASE_DIRECT_URL).toBe('');
     expect(env.CORS_ORIGINS).toEqual([]);
+    expect(env.JOBS_ENABLED).toBe(true);
+  });
+
+  it('turns background jobs off only with "false"', () => {
+    expect(validateEnv({ ...base, JOBS_ENABLED: 'false' }).JOBS_ENABLED).toBe(
+      false,
+    );
+    expect(() => validateEnv({ ...base, JOBS_ENABLED: 'no' })).toThrow(
+      /JOBS_ENABLED/,
+    );
   });
 
   it('parses lists and numbers from strings', () => {

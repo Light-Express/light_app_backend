@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { CacheModule } from './common/cache/cache.module';
 import { HttpModule } from './common/http.module';
+import { JobsModule } from './common/jobs/jobs.module';
 import { loggerModule } from './common/logger.module';
 import { SecurityModule } from './common/security/security.module';
 import { validateEnv } from './config/env';
@@ -40,6 +41,7 @@ import { WaitlistModule } from './modules/waitlist/waitlist.module';
     loggerModule,
     // "Something happened" between modules (payment succeeded, order status changed).
     EventEmitterModule.forRoot(),
+    JobsModule,
     HttpModule,
     SecurityModule,
     DatabaseModule,

@@ -11,6 +11,7 @@ import { Payment } from './entities/payment.entity';
 import { SavedCard } from './entities/saved-card.entity';
 import { WebhookEvent } from './entities/webhook-event.entity';
 import { PaymentsController } from './payments.controller';
+import { PaymentsJobs } from './payments.jobs';
 import { PaymentsService } from './payments.service';
 import { PaystackWebhookService } from './paystack-webhook.service';
 import { FakePaystack } from './paystack/fake.adapter';
@@ -50,6 +51,7 @@ import { WebhooksController } from './webhooks.controller';
     CardsService,
     PaymentsService,
     PaystackWebhookService,
+    PaymentsJobs,
     { provide: PAYMENT_GATEWAY, useExisting: PaymentsService },
   ],
   exports: [PAYMENT_GATEWAY, PaymentsService],
