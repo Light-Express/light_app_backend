@@ -12,6 +12,7 @@ import { Quote } from './entities/quote.entity';
 import { DeliveryService } from './delivery.service';
 import { OrderLifecycleService } from './order-lifecycle.service';
 import { OrderViews } from './order-views.service';
+import { OrdersAdminService } from './orders-admin.service';
 import { OrdersController } from './orders.controller';
 import { OrdersService } from './orders.service';
 import { QuotesService } from './quotes.service';
@@ -19,9 +20,10 @@ import { QuotesService } from './quotes.service';
 /**
  * Owns /orders: quote, create, list, detail, cancel, rating and app feedback.
  *
- * Payments, Light Credit and notifications are reached through ports in `common/ports`, which
- * those modules provide once they exist. Exports `OrderLifecycleService` (riders, admin and jobs
- * change status through it) and `OrdersService` (account deletion asks about orders in progress).
+ * Payments, Light Credit, notifications and rider details are reached through ports in
+ * `common/ports`, which those modules provide. Exports `OrderLifecycleService` (every status
+ * change), `DeliveryService` (the rider's steps), `OrdersAdminService` (support) and
+ * `OrdersService` (account deletion asks about orders in progress).
  */
 @Module({
   imports: [
@@ -44,12 +46,14 @@ import { QuotesService } from './quotes.service';
     OrderLifecycleService,
     OrderViews,
     DeliveryService,
+    OrdersAdminService,
   ],
   exports: [
     OrdersService,
     OrderLifecycleService,
     QuotesService,
     DeliveryService,
+    OrdersAdminService,
   ],
 })
 export class OrdersModule {}
