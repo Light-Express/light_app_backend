@@ -7,6 +7,7 @@ export * from './events';
 export * from './geo';
 export * from './order';
 export * from './payment';
+export * from './rider';
 export * from './subscription';
 export * from './support';
 export * from './user';
