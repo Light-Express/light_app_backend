@@ -7,8 +7,8 @@ export interface DeliveryPricing {
   firstDropPrice: number;
   /** Charged for every drop after the first. */
   additionalDropIncrement: number;
-  /** "Within 3 hours" */
-  etaPromise: string;
+  /** "Within 3 hours", or null when no promise is made. */
+  etaPromise: string | null;
 }
 
 /** Set when `standard` holds a Light plan's rates. */
