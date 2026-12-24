@@ -71,6 +71,13 @@ const envSchema = z
       .min(1)
       .default('Light Express <no-reply@lightexpress.ng>'),
 
+    // TEMPORARY: return OTP codes in the `X-Dev-Otp` header (for the app to show) instead of needing email.
+    // Insecure: anyone can read any account's code. Turn off before real users sign up.
+    DEV_EXPOSE_OTP: z
+      .enum(['true', 'false', ''])
+      .optional()
+      .transform((value) => value === 'true'),
+
     // API docs at /docs. Defaults to on, except in production.
     SWAGGER_ENABLED: z
       .enum(['true', 'false', ''])
@@ -115,7 +122,7 @@ const envSchema = z
           'A production DATA_ENCRYPTION_KEY must be explicitly configured',
       });
     }
-    if (!env.SMTP_HOST) {
+    if (!env.SMTP_HOST && !env.DEV_EXPOSE_OTP) {
       context.addIssue({
         code: 'custom',
         path: ['SMTP_HOST'],
