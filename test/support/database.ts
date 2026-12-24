@@ -14,6 +14,7 @@ export async function migrateTestDatabase(testUrl: string): Promise<void> {
     MAPTILER_API_KEY: '',
     PAYSTACK_SECRET_KEY: '',
     PAYSTACK_PUBLIC_KEY: '',
+    JOBS_ENABLED: 'false',
   });
   const { databaseOptions } =
     await import('../../src/database/database.options.js');

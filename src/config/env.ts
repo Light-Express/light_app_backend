@@ -90,6 +90,13 @@ const envSchema = z
     // Paystack. Without a secret key, a fake Paystack approves every payment (development and tests).
     PAYSTACK_SECRET_KEY: z.string().default(''),
     PAYSTACK_PUBLIC_KEY: z.string().default(''),
+
+    // Background jobs (rider dispatch, unpaid orders, payment checks). The e2e tests turn them off
+    // and run each job by hand.
+    JOBS_ENABLED: z
+      .enum(['true', 'false'])
+      .default('true')
+      .transform((value) => value === 'true'),
   })
   .superRefine((env, context) => {
     if (env.NODE_ENV !== 'production') return;
