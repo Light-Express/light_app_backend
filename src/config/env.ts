@@ -93,6 +93,8 @@ const envSchema = z
 
     // Address search and reverse geocoding. Without a key, a built-in list of Uyo places is used.
     MAPTILER_API_KEY: z.string().default(''),
+    // Free fallback geocoder, asked when MapTiler finds nothing. Set to '' to turn it off.
+    PHOTON_URL: z.string().default('https://photon.komoot.io'),
 
     // Paystack. Without a secret key, a fake Paystack approves every payment (development and tests).
     PAYSTACK_SECRET_KEY: z.string().default(''),

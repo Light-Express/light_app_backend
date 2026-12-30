@@ -27,6 +27,11 @@ export class AutocompleteResponseDto {
   predictions: PlacePredictionDto[];
 }
 
+export class LandmarksResponseDto {
+  @ApiProperty({ type: PlacePredictionDto, isArray: true })
+  landmarks: PlacePredictionDto[];
+}
+
 export class PlaceDto implements Place {
   @ApiProperty({ type: String, example: 'Ibom Plaza, Uyo' })
   address: string;

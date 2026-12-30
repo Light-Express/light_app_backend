@@ -47,3 +47,36 @@ Unit: haversine, service-area check, feature→prediction mapping, provider fail
 
 `path.startsWith('/places/')` → live; remove `location.mock.ts` registration. Then the app's own MapTiler geocoding calls in
 that mock disappear (the MapTiler *map tiles* key stays in the app; that one is public by design).
+
+## Landmarks (curated places) and the search order
+
+Map data for Uyo lacks many places people search for (campuses, markets, plazas), so we keep our own list in the
+`landmarks` table. Search order for `/places/autocomplete`:
+
+1. **`landmarks`** (name or alias match, inside the service area; never cached, the list itself is cached for 60 s)
+2. **MapTiler**, then **Photon** (`PHOTON_URL`, free, OpenStreetMap data) only when MapTiler finds nothing or fails
+
+A map result within 100 m of a landmark is dropped as a duplicate. `/places/reverse` names a pin after a landmark within
+80 m (the landmark's `address`), otherwise asks the map providers, otherwise answers `Pinned location (lat, lng)`.
+
+### Coordinates: rules
+
+- WGS84 decimal degrees, `lat` first. **Uyo is lat ≈ 5.0, lng ≈ 7.9.** GeoJSON (MapTiler, Photon) is `[lng, lat]`: the swap is
+  done once, inside each adapter, and tested. Seeded landmarks are tested to be inside the service area.
+- Store the **entrance a rider drives to**, not the middle of a big site. One row per gate or campus.
+- Get the point on site (phone GPS at the gate) or from satellite imagery, then set `verified_at`. Rows with an empty
+  `verified_at` are approximate.
+- Orders copy the coordinates at order time: editing a landmark never moves past orders.
+
+### Adding or fixing a landmark (until Light Admin has an editor)
+
+```sql
+INSERT INTO landmarks (name, aliases, address, lat, lng, category, verified_at, notes)
+VALUES ('Itam Market', ARRAY['itam', 'itam main market'], 'Itam Market, Itu Road, Uyo',
+        5.0000, 7.9000, 'market', now(), 'Checked at the main gate on <date>');
+
+UPDATE landmarks SET lat = 5.0001, lng = 7.9001, verified_at = now() WHERE name = 'Itam Market';
+UPDATE landmarks SET is_active = false WHERE name = 'Itam Market';   -- hide without deleting
+```
+
+Changes appear in the app within about a minute. The first four rows come from OpenStreetMap and are **not verified**.
