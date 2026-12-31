@@ -61,15 +61,17 @@ const envSchema = z
     /** Encrypts stored secrets the app must read back (delivery codes). Changing it makes them unreadable. */
     DATA_ENCRYPTION_KEY: z.string().min(32).default(developmentEncryptionKey),
 
-    // Email. With no SMTP_HOST nothing is sent; messages are logged in development.
-    SMTP_HOST: z.string().default(''),
-    SMTP_PORT: z.coerce.number().int().positive().default(587),
-    SMTP_USER: z.string().default(''),
-    SMTP_PASSWORD: z.string().default(''),
-    MAIL_FROM: z
-      .string()
-      .min(1)
-      .default('Light Express <no-reply@lightexpress.ng>'),
+    // Email through ZeptoMail's HTTPS API (never SMTP). With no key, messages are printed in the
+    // development log instead. Required in production.
+    ZEPTO_API_KEY: z.string().default(''),
+    ZEPTOMAIL_API_URL: z
+      .url({ protocol: /^https$/ })
+      .default('https://cpaas.zoho.com/v1.1/email'),
+    /** The From address on every email. Must be on the domain verified in ZeptoMail. */
+    ZEPTO_NO_REPLY_EMAIL_FROM: z.email().or(z.literal('')).default(''),
+    /** Where replies go (support). Optional. */
+    ZEPTO_INFO_FROM_EMAIL: z.email().or(z.literal('')).default(''),
+    MAIL_FROM_NAME: z.string().min(1).default('Light Express'),
 
     // TEMPORARY: return OTP codes in the `X-Dev-Otp` header (for the app to show) instead of needing email.
     // Insecure: anyone can read any account's code. Turn off before real users sign up.
@@ -122,6 +124,14 @@ const envSchema = z
       .transform((value) => value === 'true'),
   })
   .superRefine((env, context) => {
+    if (env.ZEPTO_API_KEY && !env.ZEPTO_NO_REPLY_EMAIL_FROM) {
+      context.addIssue({
+        code: 'custom',
+        path: ['ZEPTO_NO_REPLY_EMAIL_FROM'],
+        message:
+          'ZEPTO_NO_REPLY_EMAIL_FROM is required with ZEPTO_API_KEY (the From address)',
+      });
+    }
     if (env.NODE_ENV !== 'production') return;
     if (!requiresTls(env.DATABASE_URL)) {
       context.addIssue({
@@ -145,12 +155,12 @@ const envSchema = z
           'A production DATA_ENCRYPTION_KEY must be explicitly configured',
       });
     }
-    if (!env.SMTP_HOST && !env.DEV_EXPOSE_OTP) {
+    if (!env.ZEPTO_API_KEY && !env.DEV_EXPOSE_OTP) {
       context.addIssue({
         code: 'custom',
-        path: ['SMTP_HOST'],
+        path: ['ZEPTO_API_KEY'],
         message:
-          'SMTP_HOST is required in production (sign-up codes are emailed)',
+          'ZEPTO_API_KEY is required in production (sign-up codes are emailed)',
       });
     }
     if (!env.UPSTASH_REDIS_REST_URL || !env.UPSTASH_REDIS_REST_TOKEN) {

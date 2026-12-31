@@ -66,7 +66,7 @@ describe('validateEnv', () => {
 
   it('refuses unsafe production settings', () => {
     expect(() => validateEnv({ ...base, NODE_ENV: 'production' })).toThrow(
-      /DATABASE_URL[\s\S]*JWT_SECRET[\s\S]*DATA_ENCRYPTION_KEY[\s\S]*SMTP_HOST[\s\S]*UPSTASH_REDIS_REST_URL[\s\S]*MAPTILER_API_KEY[\s\S]*PAYSTACK_SECRET_KEY/,
+      /DATABASE_URL[\s\S]*JWT_SECRET[\s\S]*DATA_ENCRYPTION_KEY[\s\S]*ZEPTO_API_KEY[\s\S]*UPSTASH_REDIS_REST_URL[\s\S]*MAPTILER_API_KEY[\s\S]*PAYSTACK_SECRET_KEY/,
     );
   });
 

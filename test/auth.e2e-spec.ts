@@ -1,5 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
+import type { Queue } from 'bullmq';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
@@ -37,9 +38,29 @@ suite('auth flow (e2e, real database)', () => {
   const patchMe = (body: object) =>
     http().patch('/api/v1/me').auth(accessToken, { type: 'bearer' }).send(body);
 
+  /** Waits until the `emails` worker has sent everything queued (at most 15 s). */
+  const emailsSent = async () => {
+    const { getQueueToken } = await import('@nestjs/bullmq');
+    const { QUEUES } = await import('../src/common/queues/queues.js');
+    const queue = app.get<Queue>(getQueueToken(QUEUES.emails));
+    for (let tries = 0; tries < 150; tries++) {
+      const counts = await queue.getJobCounts(
+        'waiting',
+        'active',
+        'delayed',
+        'prioritized',
+      );
+      const pending =
+        counts.waiting + counts.active + counts.delayed + counts.prioritized;
+      if (pending === 0) return;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    throw new Error('Queued emails were not sent within 15 s');
+  };
+
   /** The latest code emailed to an address. */
   const codeFor = async (to: string) => {
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await emailsSent();
     const mail = inbox.findLast((m) => m.to === to && /\d{6}/.test(m.text));
     if (!mail) throw new Error(`No code was emailed to ${to}`);
     return /\d{6}/.exec(mail.text)![0];
@@ -52,15 +73,15 @@ suite('auth flow (e2e, real database)', () => {
     await migrateTestDatabase(testUrl!);
     initializeTransactionalContext();
     const { AppModule } = await import('../src/app.module.js');
-    const { EMAIL_TRANSPORT } =
-      await import('../src/modules/email/email.service.js');
+    const { EmailSender } =
+      await import('../src/modules/email/sender/email-sender.port.js');
 
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(EMAIL_TRANSPORT)
+      .overrideProvider(EmailSender)
       .useValue({
-        sendMail: (mail: { to: string; text: string }) => {
+        send: (mail: { to: string; text: string }) => {
           inbox.push(mail);
-          return Promise.resolve({});
+          return Promise.resolve();
         },
       })
       .compile();
