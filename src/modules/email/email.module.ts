@@ -1,13 +1,15 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../../config/env';
+import { EmailProcessor } from './email.processor';
 import { EmailService } from './email.service';
 import { EmailSender } from './sender/email-sender.port';
 import { LogEmailSender } from './sender/log.adapter';
 import { ZeptoMailSender } from './sender/zeptomail.adapter';
 
 /**
- * Outgoing email through ZeptoMail's API. Internal only: there is deliberately no HTTP route that
+ * Outgoing email: queued on BullMQ's `emails` queue, then sent through ZeptoMail's API by
+ * `EmailProcessor`. Internal only: there is deliberately no HTTP route that
  * sends mail. Without `ZEPTO_API_KEY` (development) messages are printed instead.
  */
 @Module({
@@ -28,6 +30,7 @@ import { ZeptoMailSender } from './sender/zeptomail.adapter';
       },
     },
     EmailService,
+    EmailProcessor,
   ],
   exports: [EmailService],
 })

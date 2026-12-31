@@ -32,3 +32,12 @@ export const DEFAULT_JOB_OPTIONS: DefaultJobOptions = {
 export function queuePrefix(nodeEnv: string): string {
   return `lx:${nodeEnv}`;
 }
+
+/**
+ * Worker settings that keep an idle worker cheap on Upstash, which bills per command:
+ * - An idle worker blocks on Redis for up to a minute per call instead of 5 s. A new job still
+ *   wakes it at once, and a delayed job wakes it when due.
+ * - The check for jobs left behind by a crashed worker runs every 5 minutes instead of 30 s.
+ */
+export const WORKER_DRAIN_DELAY_SECONDS = 60;
+export const WORKER_STALLED_INTERVAL_MS = 5 * 60 * 1000;
