@@ -15,6 +15,8 @@ export async function migrateTestDatabase(testUrl: string): Promise<void> {
     PAYSTACK_SECRET_KEY: '',
     PAYSTACK_PUBLIC_KEY: '',
     JOBS_ENABLED: 'false',
+    // The saved-card code stays tested while it is switched off for real users.
+    SAVE_CARDS_ENABLED: 'true',
   });
   const { databaseOptions } =
     await import('../../src/database/database.options.js');

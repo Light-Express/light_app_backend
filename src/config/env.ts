@@ -106,6 +106,13 @@ const envSchema = z
       .enum(['true', 'false'])
       .default('true')
       .transform((value) => value === 'true'),
+
+    // Saved cards. Off for now: `saveCard` from the app is ignored and no card is kept. Cards saved
+    // before stay usable until removed.
+    SAVE_CARDS_ENABLED: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
   })
   .superRefine((env, context) => {
     if (env.NODE_ENV !== 'production') return;

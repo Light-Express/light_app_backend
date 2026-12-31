@@ -218,7 +218,8 @@ export class PaymentChoiceDto {
   @ApiField({
     type: Boolean,
     required: false,
-    description: '`PAYSTACK` only: keep the card for next time',
+    description:
+      '`PAYSTACK` only: keep the card for next time. Ignored while saved cards are switched off (`SAVE_CARDS_ENABLED`).',
   })
   @IsOptional()
   @IsBoolean()

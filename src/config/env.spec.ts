@@ -12,6 +12,16 @@ describe('validateEnv', () => {
     expect(env.DATABASE_DIRECT_URL).toBe('');
     expect(env.CORS_ORIGINS).toEqual([]);
     expect(env.JOBS_ENABLED).toBe(true);
+    expect(env.SAVE_CARDS_ENABLED).toBe(false);
+  });
+
+  it('switches saved cards on only with "true"', () => {
+    expect(
+      validateEnv({ ...base, SAVE_CARDS_ENABLED: 'true' }).SAVE_CARDS_ENABLED,
+    ).toBe(true);
+    expect(() => validateEnv({ ...base, SAVE_CARDS_ENABLED: 'yes' })).toThrow(
+      /SAVE_CARDS_ENABLED/,
+    );
   });
 
   it('turns background jobs off only with "false"', () => {
