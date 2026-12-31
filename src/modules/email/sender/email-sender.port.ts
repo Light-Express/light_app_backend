@@ -23,3 +23,8 @@ export abstract class EmailSender {
   /** Sends the email, or throws with the provider's reason so the caller can retry. */
   abstract send(email: OutgoingEmail): Promise<void>;
 }
+
+/** What an `emails` job holds: the email, plus the caller's tag if it wants to hear back. */
+export interface EmailJob extends OutgoingEmail {
+  tag?: string;
+}
