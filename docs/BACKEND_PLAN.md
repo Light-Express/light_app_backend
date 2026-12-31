@@ -10,7 +10,7 @@ This is the master plan for finishing the Light Express backend. **Start here**,
 | Architecture, config, DB, error format, logging, health | `src/common`, `src/config`, `src/database` |
 | Auth (register, verify, login, OTP login, reset, refresh rotation, logout), sessions, OTP | `src/modules/auth` |
 | Users + account (`GET/PATCH/DELETE /me`) | `src/modules/users`, `src/modules/account` |
-| Email service (log only without `SMTP_HOST`) | `src/modules/email` |
+| Email service (ZeptoMail API; log only without `ZEPTO_API_KEY`) | `src/modules/email` |
 | Enums/constants mirroring the app | `src/domain/` |
 | App config (`/app/config`, `AppSettingsService`) and content (FAQs, legal) | `src/modules/app-config`, `src/modules/content` |
 

@@ -10,11 +10,12 @@ describe('queues', () => {
     expect(queuePrefix('test')).not.toBe(queuePrefix('development'));
   });
 
-  it('retries with growing gaps and keeps failures for a week', () => {
+  it('retries with growing gaps, deletes finished jobs and keeps few failures', () => {
     expect(DEFAULT_JOB_OPTIONS).toMatchObject({
       attempts: 5,
       backoff: { type: 'exponential', delay: 30_000 },
-      removeOnFail: { age: 604_800 },
+      removeOnComplete: true,
+      removeOnFail: { age: 259_200, count: 100 },
     });
   });
 });

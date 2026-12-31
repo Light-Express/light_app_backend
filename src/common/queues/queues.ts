@@ -14,14 +14,15 @@ export const QUEUES = {
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
 
 /**
- * Retries with growing gaps (30 s, 1 min, 2 min, 4 min), then the job stays failed for a week so
- * support can see why. Finished jobs are dropped after a day to keep Redis small.
+ * Retries with growing gaps (30 s, 1 min, 2 min, 4 min). A finished job is deleted at once (what
+ * matters, like an invoice's send status, is kept in Postgres). The last 100 failures stay for
+ * 3 days so support can see why, then go too, to keep Redis small.
  */
 export const DEFAULT_JOB_OPTIONS: DefaultJobOptions = {
   attempts: 5,
   backoff: { type: 'exponential', delay: 30_000 },
-  removeOnComplete: { age: 24 * 60 * 60, count: 1000 },
-  removeOnFail: { age: 7 * 24 * 60 * 60 },
+  removeOnComplete: true,
+  removeOnFail: { age: 3 * 24 * 60 * 60, count: 100 },
 };
 
 /**

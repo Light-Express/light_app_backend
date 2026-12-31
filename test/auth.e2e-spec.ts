@@ -52,15 +52,15 @@ suite('auth flow (e2e, real database)', () => {
     await migrateTestDatabase(testUrl!);
     initializeTransactionalContext();
     const { AppModule } = await import('../src/app.module.js');
-    const { EMAIL_TRANSPORT } =
-      await import('../src/modules/email/email.service.js');
+    const { EmailSender } =
+      await import('../src/modules/email/sender/email-sender.port.js');
 
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(EMAIL_TRANSPORT)
+      .overrideProvider(EmailSender)
       .useValue({
-        sendMail: (mail: { to: string; text: string }) => {
+        send: (mail: { to: string; text: string }) => {
           inbox.push(mail);
-          return Promise.resolve({});
+          return Promise.resolve();
         },
       })
       .compile();
