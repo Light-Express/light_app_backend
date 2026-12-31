@@ -30,8 +30,8 @@ export class DeliveryPricingDto implements DeliveryPricing {
   })
   additionalDropIncrement: number;
 
-  @ApiProperty({ type: String, example: 'Within 3 hours' })
-  etaPromise: string;
+  @ApiProperty({ type: String, nullable: true, example: 'Within 3 hours' })
+  etaPromise: string | null;
 }
 
 export class AppliedPlanDto implements AppliedPlan {

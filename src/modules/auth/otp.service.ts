@@ -1,9 +1,12 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { recordDevOtp } from '../../common/dev-otp';
 import { AppException } from '../../common/errors/app.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { SecurityService } from '../../common/security/security.service';
+import type { Env } from '../../config/env';
 import type { OtpPurpose } from '../../domain';
 import { EmailService } from '../email/email.service';
 import { otpEmail } from '../email/email.templates';
@@ -44,6 +47,7 @@ export class OtpService {
     @InjectRepository(OtpCode) private readonly codes: Repository<OtpCode>,
     private readonly security: SecurityService,
     private readonly email: EmailService,
+    private readonly config: ConfigService<Env, true>,
   ) {}
 
   /** `userId: null` records the request without emailing anything. */
@@ -89,6 +93,8 @@ export class OtpService {
 
     if (result.status === 'sent' && userId) {
       this.email.queue(email, otpEmail(code, purpose));
+      if (this.config.get('DEV_EXPOSE_OTP', { infer: true }))
+        recordDevOtp(code);
     }
     return result;
   }

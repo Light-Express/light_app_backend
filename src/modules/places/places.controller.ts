@@ -1,7 +1,7 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { AutocompleteQueryDto, ReverseQueryDto } from './dto/places.dto';
-import { ApiAutocomplete, ApiReverse } from './places.docs';
+import { ApiAutocomplete, ApiLandmarks, ApiReverse } from './places.docs';
 import { PlacesRateLimitGuard } from './places.rate-limit';
 import { PlacesService } from './places.service';
 
@@ -17,6 +17,12 @@ export class PlacesController {
     const country = (query.country ?? 'ng').toLowerCase();
     const predictions = await this.places.autocomplete(query.q ?? '', country);
     return { predictions };
+  }
+
+  @Get('landmarks')
+  @ApiLandmarks()
+  async landmarks() {
+    return { landmarks: await this.places.listLandmarks() };
   }
 
   @Get('reverse')
