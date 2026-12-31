@@ -16,6 +16,8 @@ export const EVENTS = {
   orderStopChanged: 'order.stop_changed',
   orderUnassigned: 'order.unassigned',
   riderLocation: 'rider.location',
+  emailSent: 'email.sent',
+  emailGaveUp: 'email.gave_up',
 } as const;
 
 export interface PaymentSucceededEvent {
@@ -33,6 +35,8 @@ export interface PaymentFailedEvent {
   kind: PaymentPurpose;
   userId: string;
   orderId?: string;
+  /** Paystack reversed it (as opposed to declining it). */
+  reversed: boolean;
 }
 
 /** Paystack confirmed a refund. */
@@ -96,4 +100,17 @@ export interface RiderLocationEvent {
   heading?: number;
   at: string;
   etaMinutes?: number;
+}
+
+/** A tagged email went out, e.g. tag "invoice:<id>". Only emails queued with a tag announce this. */
+export interface EmailSentEvent {
+  tag: string;
+  attempts: number;
+}
+
+/** A tagged email failed every retry. */
+export interface EmailGaveUpEvent {
+  tag: string;
+  attempts: number;
+  error: string;
 }
