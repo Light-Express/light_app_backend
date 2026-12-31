@@ -183,13 +183,13 @@ export class OrderLifecycleService {
 
   @OnEvent(EVENTS.paymentSucceeded)
   async onPaymentSucceeded(event: PaymentSucceededEvent): Promise<void> {
-    if (event.kind !== 'ORDER' || !event.orderId) return;
+    if (event.kind !== 'DELIVERY' || !event.orderId) return;
     await this.safely('payment.succeeded', () => this.paymentSucceeded(event));
   }
 
   @OnEvent(EVENTS.paymentFailed)
   async onPaymentFailed(event: PaymentFailedEvent): Promise<void> {
-    if (event.kind !== 'ORDER' || !event.orderId) return;
+    if (event.kind !== 'DELIVERY' || !event.orderId) return;
     const orderId = event.orderId;
     await this.safely('payment.failed', async () => {
       // The order waits: the user can try again until it is abandoned.

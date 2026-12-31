@@ -8,7 +8,11 @@ import {
   Unique,
 } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
-import type { PaymentPurpose, PaymentStatus } from '../../../domain';
+import {
+  PAYMENT_PURPOSES,
+  type PaymentPurpose,
+  type PaymentStatus,
+} from '../../../domain';
 import { Order } from '../../orders/entities/order.entity';
 import { User } from '../../users/entities/user.entity';
 import type { ChargeMethod } from '../payments.types';
@@ -37,7 +41,8 @@ export class Payment extends BaseEntity {
   @JoinColumn({ name: 'user_id' })
   user?: User;
 
-  @Column({ type: 'varchar', length: 16 })
+  /** What the money is for: delivery, food order, subscription and so on. */
+  @Column({ type: 'enum', enum: PAYMENT_PURPOSES, enumName: 'payment_purpose' })
   kind: PaymentPurpose;
 
   @Column({ type: 'uuid', nullable: true })

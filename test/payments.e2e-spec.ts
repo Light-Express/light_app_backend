@@ -1,5 +1,6 @@
 import { jest } from '@jest/globals';
 import { Global, Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { createHmac, randomInt, randomUUID } from 'node:crypto';
@@ -271,6 +272,15 @@ suite('payments (e2e, real database)', () => {
         }),
       });
 
+      // Paystack repeating the same failure announces nothing new.
+      paystack.fail(payment!.reference);
+      await verify(user.token, payment!.reference).expect(200);
+      const failureNotices = notifications.filter(
+        (sent) =>
+          sent.userId === user.id && sent.message.title === 'Payment failed',
+      );
+      expect(failureNotices).toHaveLength(1);
+
       const retried = await verify(user.token, payment!.reference).expect(200);
       expect(retried.body).toMatchObject({
         status: 'SUCCESS',
@@ -428,6 +438,37 @@ suite('payments (e2e, real database)', () => {
   });
 
   describe('saved cards', () => {
+    it('keeps no card while saved cards are switched off', async () => {
+      const config = app.get(ConfigService);
+      const realGet = config.get.bind(config);
+      const off = jest
+        .spyOn(config, 'get')
+        .mockImplementation((key: string, options?: unknown) =>
+          key === 'SAVE_CARDS_ENABLED' ? false : realGet(key, options as never),
+        );
+      try {
+        const user = await signedIn();
+        const order = await placeOrder(user.token, {
+          type: 'PAYSTACK',
+          saveCard: true,
+        });
+        await verify(user.token, order.payment!.reference)
+          .expect(200)
+          .expect((response) => expect(response.body.status).toBe('SUCCESS'));
+
+        await get(user.token, '/me/cards')
+          .expect(200)
+          .expect((response) => expect(response.body).toEqual([]));
+        const [row] = (await db.query(
+          'SELECT save_card FROM payments WHERE reference = $1',
+          [order.payment!.reference],
+        )) as { save_card: boolean }[];
+        expect(row.save_card).toBe(false);
+      } finally {
+        off.mockRestore();
+      }
+    });
+
     it('saves a card, charges it on the next order, then removes it', async () => {
       const user = await signedIn();
       const first = await placeOrder(user.token, {

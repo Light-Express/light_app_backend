@@ -90,6 +90,13 @@ const envSchema = z
       .or(z.literal(''))
       .default(''),
     UPSTASH_REDIS_REST_TOKEN: z.string().default(''),
+    // Redis over TCP for the BullMQ queues (emails, invoices). Required everywhere: every email
+    // goes through a queue. With Upstash it is the rediss:// URL on the database's Details page.
+    REDIS_URL: z.url({
+      protocol: /^rediss?$/,
+      error:
+        'REDIS_URL must be a redis:// or rediss:// URL (the queues need it)',
+    }),
 
     // Address search and reverse geocoding. Without a key, a built-in list of Uyo places is used.
     MAPTILER_API_KEY: z.string().default(''),
@@ -105,6 +112,13 @@ const envSchema = z
     JOBS_ENABLED: z
       .enum(['true', 'false'])
       .default('true')
+      .transform((value) => value === 'true'),
+
+    // Saved cards. Off for now: `saveCard` from the app is ignored and no card is kept. Cards saved
+    // before stay usable until removed.
+    SAVE_CARDS_ENABLED: z
+      .enum(['true', 'false'])
+      .default('false')
       .transform((value) => value === 'true'),
   })
   .superRefine((env, context) => {
