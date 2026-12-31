@@ -1,10 +1,12 @@
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Between, In, IsNull, Repository } from 'typeorm';
 import { runOnTransactionCommit, Transactional } from 'typeorm-transactional';
 import { AppException } from '../../common/errors/app.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
+import type { Env } from '../../config/env';
 import type {
   OrderPaymentRequest,
   OrderPaymentStart,
@@ -68,7 +70,13 @@ export class PaymentsService implements PaymentGateway {
     private readonly cards: CardsService,
     private readonly users: UsersService,
     private readonly emitter: EventEmitter2,
+    private readonly config: ConfigService<Env, true>,
   ) {}
+
+  /** `SAVE_CARDS_ENABLED`: off for now, so no card is kept whatever the app asks. */
+  private saveCardsEnabled(): boolean {
+    return this.config.get('SAVE_CARDS_ENABLED', { infer: true });
+  }
 
   /** Creates the payment and, for checkout, the Paystack session the app opens. */
   async start(input: StartPayment): Promise<PaymentCheckout> {
@@ -83,7 +91,7 @@ export class PaymentsService implements PaymentGateway {
         amount: input.amount,
         status: 'INITIATED',
         method: input.cardId ? 'SAVED_CARD' : 'CHECKOUT',
-        saveCard: input.saveCard === true,
+        saveCard: input.saveCard === true && this.saveCardsEnabled(),
         cardId: input.cardId ?? null,
       }),
     );
@@ -129,7 +137,7 @@ export class PaymentsService implements PaymentGateway {
     }
     const checkout = await this.start({
       userId: request.userId,
-      kind: 'ORDER',
+      kind: 'DELIVERY',
       amount: request.amount,
       orderId: request.orderId,
       saveCard: request.saveCard,
@@ -210,7 +218,11 @@ export class PaymentsService implements PaymentGateway {
       payment.channel = transaction.channel;
       payment.failureReason = null;
       await this.payments.save(payment);
-      if (payment.saveCard && transaction.authorization) {
+      if (
+        payment.saveCard &&
+        this.saveCardsEnabled() &&
+        transaction.authorization
+      ) {
         await this.cards.save(payment.userId, transaction.authorization);
       }
       return { payment, outcome: 'SUCCEEDED' };
@@ -257,7 +269,7 @@ export class PaymentsService implements PaymentGateway {
   async refund(orderId: string, amount: number): Promise<void> {
     const payment = await this.payments.findOne({
       where: {
-        kind: 'ORDER',
+        kind: 'DELIVERY',
         orderId,
         status: In(['SUCCESS', 'REFUND_PENDING']),
       },
@@ -375,10 +387,20 @@ export class PaymentsService implements PaymentGateway {
     return this.fail(payment, reason);
   }
 
-  private async fail(payment: Payment, reason: string): Promise<Settlement> {
+  /**
+   * Marks the payment failed. Returns null when it had already failed, so `payment.failed` (and
+   * the email it will trigger) goes out once however many times Paystack repeats the answer.
+   * The row is locked by the caller, so two answers at once can't both see it unfailed.
+   */
+  private async fail(
+    payment: Payment,
+    reason: string,
+  ): Promise<Settlement | null> {
+    const alreadyFailed = payment.status === 'FAILED';
     payment.status = 'FAILED';
     payment.failureReason = reason;
     await this.payments.save(payment);
+    if (alreadyFailed) return null;
     return { payment, outcome: 'FAILED' };
   }
 }

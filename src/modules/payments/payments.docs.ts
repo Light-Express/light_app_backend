@@ -32,7 +32,7 @@ export const ApiListCards = () =>
     ApiOperation({
       summary: 'Saved cards, oldest first',
       description:
-        'A card is saved when a payment made with `saveCard` succeeds.',
+        'A card is saved when a payment made with `saveCard` succeeds, and only while the server has saved cards switched on (`SAVE_CARDS_ENABLED`, off for now).',
     }),
     ApiOkResponse({ type: SavedCardDto, isArray: true }),
     ApiErrors({ 401: ['UNAUTHORIZED', 'TOKEN_EXPIRED'] }),
