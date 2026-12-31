@@ -3,12 +3,20 @@
  * API (never SMTP); `LogEmailSender` prints messages in development when no key is set.
  */
 
+/** An image the HTML shows with `<img src="cid:…">`, sent along with the email. */
+export interface InlineImage {
+  cid: string;
+  mimeType: string;
+  base64: string;
+}
+
 /** One email, ready to send. */
 export interface OutgoingEmail {
   to: string;
   subject: string;
   html: string;
   text: string;
+  inlineImages?: InlineImage[];
 }
 
 export abstract class EmailSender {

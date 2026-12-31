@@ -46,6 +46,13 @@ export class ZeptoMailSender extends EmailSender {
       htmlbody: email.html,
       textbody: email.text,
     };
+    if (email.inlineImages?.length) {
+      body.inline_images = email.inlineImages.map((image) => ({
+        cid: image.cid,
+        mime_type: image.mimeType,
+        content: image.base64,
+      }));
+    }
     if (this.settings.replyTo) {
       body.reply_to = [
         { address: this.settings.replyTo, name: this.settings.fromName },
