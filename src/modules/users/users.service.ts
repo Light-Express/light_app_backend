@@ -4,6 +4,7 @@ import { QueryFailedError, Repository } from 'typeorm';
 import { AppException } from '../../common/errors/app.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { User } from './entities/user.entity';
+import type { UserChanges } from './users.types';
 
 const isDuplicate = (error: unknown) =>
   error instanceof QueryFailedError &&
@@ -43,8 +44,10 @@ export class UsersService {
     return user.passwordHash;
   }
 
+  /** A customer by default; admin creates riders with `role` and a verified email. */
   async create(
-    data: Pick<User, 'fullName' | 'email' | 'phone' | 'passwordHash'>,
+    data: Pick<User, 'fullName' | 'email' | 'phone' | 'passwordHash'> &
+      Partial<Pick<User, 'role' | 'emailVerifiedAt'>>,
   ): Promise<User> {
     try {
       return await this.users.save(this.users.create(data));
@@ -53,8 +56,12 @@ export class UsersService {
     }
   }
 
-  async update(id: string, changes: Partial<Omit<User, 'id'>>): Promise<void> {
-    if (Object.keys(changes).length) await this.users.update(id, changes);
+  /** Fields left `undefined` are not touched (TypeORM skips them). */
+  async update(id: string, changes: UserChanges): Promise<void> {
+    const hasChanges = Object.values<unknown>(changes).some(
+      (value) => value !== undefined,
+    );
+    if (hasChanges) await this.users.update(id, changes);
   }
 
   async changeEmail(id: string, email: string): Promise<void> {

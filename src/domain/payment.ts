@@ -8,8 +8,10 @@ export const PAYMENT_STATUSES = [
 ] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
+/** What the money is for. A Postgres enum (`payment_purpose`); invoices carry it too. */
 export const PAYMENT_PURPOSES = [
-  'ORDER',
+  'DELIVERY',
+  'FOOD_ORDER',
   'SUBSCRIPTION',
   'TOP_UP',
   'RENEWAL',
@@ -23,3 +25,7 @@ export const PAYMENT_METHOD_TYPES = [
   'PAY_ON_DELIVERY',
 ] as const;
 export type PaymentMethodType = (typeof PAYMENT_METHOD_TYPES)[number];
+
+/** Whether an invoice email has gone out. A Postgres enum (`invoice_email_status`). */
+export const INVOICE_EMAIL_STATUSES = ['QUEUED', 'SENT', 'FAILED'] as const;
+export type InvoiceEmailStatus = (typeof INVOICE_EMAIL_STATUSES)[number];

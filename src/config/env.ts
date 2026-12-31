@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 const developmentJwtSecret =
   'development-only-secret-change-before-deploy-please';
+const developmentEncryptionKey =
+  'development-only-encryption-key-change-before-deploy';
 
 const duration = z
   .string()
@@ -56,18 +58,80 @@ const envSchema = z
     JWT_ACCESS_TTL: duration.default('15m'),
     /** A session ends after this many days without a refresh. */
     REFRESH_TTL_DAYS: z.coerce.number().int().positive().default(30),
+    /** Encrypts stored secrets the app must read back (delivery codes). Changing it makes them unreadable. */
+    DATA_ENCRYPTION_KEY: z.string().min(32).default(developmentEncryptionKey),
 
-    // Email. With no SMTP_HOST nothing is sent; messages are logged in development.
-    SMTP_HOST: z.string().default(''),
-    SMTP_PORT: z.coerce.number().int().positive().default(587),
-    SMTP_USER: z.string().default(''),
-    SMTP_PASSWORD: z.string().default(''),
-    MAIL_FROM: z
-      .string()
-      .min(1)
-      .default('Light Express <no-reply@lightexpress.ng>'),
+    // Email through ZeptoMail's HTTPS API (never SMTP). With no key, messages are printed in the
+    // development log instead. Required in production.
+    ZEPTO_API_KEY: z.string().default(''),
+    ZEPTOMAIL_API_URL: z
+      .url({ protocol: /^https$/ })
+      .default('https://cpaas.zoho.com/v1.1/email'),
+    /** The From address on every email. Must be on the domain verified in ZeptoMail. */
+    ZEPTO_NO_REPLY_EMAIL_FROM: z.email().or(z.literal('')).default(''),
+    /** Where replies go (support). Optional. */
+    ZEPTO_INFO_FROM_EMAIL: z.email().or(z.literal('')).default(''),
+    MAIL_FROM_NAME: z.string().min(1).default('Light Express'),
+
+    // TEMPORARY: return OTP codes in the `X-Dev-Otp` header (for the app to show) instead of needing email.
+    // Insecure: anyone can read any account's code. Turn off before real users sign up.
+    DEV_EXPOSE_OTP: z
+      .enum(['true', 'false', ''])
+      .optional()
+      .transform((value) => value === 'true'),
+
+    // API docs at /docs. Defaults to on, except in production.
+    SWAGGER_ENABLED: z
+      .enum(['true', 'false', ''])
+      .optional()
+      .transform((value) => (value ? value === 'true' : undefined)),
+
+    // Upstash Redis (REST), used for caching. Without both, caching is off outside production.
+    UPSTASH_REDIS_REST_URL: z
+      .url({ protocol: /^https$/, error: 'Use the https:// REST URL' })
+      .or(z.literal(''))
+      .default(''),
+    UPSTASH_REDIS_REST_TOKEN: z.string().default(''),
+    // Redis over TCP for the BullMQ queues (emails, invoices). Required everywhere: every email
+    // goes through a queue. With Upstash it is the rediss:// URL on the database's Details page.
+    REDIS_URL: z.url({
+      protocol: /^rediss?$/,
+      error:
+        'REDIS_URL must be a redis:// or rediss:// URL (the queues need it)',
+    }),
+
+    // Address search and reverse geocoding. Without a key, a built-in list of Uyo places is used.
+    MAPTILER_API_KEY: z.string().default(''),
+    // Free fallback geocoder, asked when MapTiler finds nothing. Set to '' to turn it off.
+    PHOTON_URL: z.string().default('https://photon.komoot.io'),
+
+    // Paystack. Without a secret key, a fake Paystack approves every payment (development and tests).
+    PAYSTACK_SECRET_KEY: z.string().default(''),
+    PAYSTACK_PUBLIC_KEY: z.string().default(''),
+
+    // Background jobs (rider dispatch, unpaid orders, payment checks). The e2e tests turn them off
+    // and run each job by hand.
+    JOBS_ENABLED: z
+      .enum(['true', 'false'])
+      .default('true')
+      .transform((value) => value === 'true'),
+
+    // Saved cards. Off for now: `saveCard` from the app is ignored and no card is kept. Cards saved
+    // before stay usable until removed.
+    SAVE_CARDS_ENABLED: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
   })
   .superRefine((env, context) => {
+    if (env.ZEPTO_API_KEY && !env.ZEPTO_NO_REPLY_EMAIL_FROM) {
+      context.addIssue({
+        code: 'custom',
+        path: ['ZEPTO_NO_REPLY_EMAIL_FROM'],
+        message:
+          'ZEPTO_NO_REPLY_EMAIL_FROM is required with ZEPTO_API_KEY (the From address)',
+      });
+    }
     if (env.NODE_ENV !== 'production') return;
     if (!requiresTls(env.DATABASE_URL)) {
       context.addIssue({
@@ -83,17 +147,53 @@ const envSchema = z
         message: 'A production JWT_SECRET must be explicitly configured',
       });
     }
-    if (!env.SMTP_HOST) {
+    if (env.DATA_ENCRYPTION_KEY === developmentEncryptionKey) {
       context.addIssue({
         code: 'custom',
-        path: ['SMTP_HOST'],
+        path: ['DATA_ENCRYPTION_KEY'],
         message:
-          'SMTP_HOST is required in production (sign-up codes are emailed)',
+          'A production DATA_ENCRYPTION_KEY must be explicitly configured',
+      });
+    }
+    if (!env.ZEPTO_API_KEY && !env.DEV_EXPOSE_OTP) {
+      context.addIssue({
+        code: 'custom',
+        path: ['ZEPTO_API_KEY'],
+        message:
+          'ZEPTO_API_KEY is required in production (sign-up codes are emailed)',
+      });
+    }
+    if (!env.UPSTASH_REDIS_REST_URL || !env.UPSTASH_REDIS_REST_TOKEN) {
+      context.addIssue({
+        code: 'custom',
+        path: ['UPSTASH_REDIS_REST_URL'],
+        message:
+          'UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are required in production',
+      });
+    }
+    if (!env.MAPTILER_API_KEY) {
+      context.addIssue({
+        code: 'custom',
+        path: ['MAPTILER_API_KEY'],
+        message: 'MAPTILER_API_KEY is required in production (address search)',
+      });
+    }
+    if (!env.PAYSTACK_SECRET_KEY || !env.PAYSTACK_PUBLIC_KEY) {
+      context.addIssue({
+        code: 'custom',
+        path: ['PAYSTACK_SECRET_KEY'],
+        message:
+          'PAYSTACK_SECRET_KEY and PAYSTACK_PUBLIC_KEY are required in production',
       });
     }
   });
 
 export type Env = z.infer<typeof envSchema>;
+
+/** Swagger UI is served unless switched off; in production it must be switched on explicitly. */
+export const swaggerEnabled = (
+  env: Pick<Env, 'NODE_ENV' | 'SWAGGER_ENABLED'>,
+) => env.SWAGGER_ENABLED ?? env.NODE_ENV !== 'production';
 
 export function validateEnv(config: Record<string, unknown>): Env {
   const result = envSchema.safeParse(config);

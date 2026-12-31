@@ -1,13 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import type { UserRole } from '../../domain';
 import type { RequestUser } from '../../common/request-user';
-
-interface AccessTokenPayload {
-  sub: string;
-  role: UserRole;
-  sid: string;
-}
+import type { AccessTokenPayload } from './auth.types';
 
 /** Signs and checks access tokens. Algorithm, issuer and lifetime are set in AuthModule. */
 @Injectable()

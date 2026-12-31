@@ -17,6 +17,7 @@ const codeByStatus: Partial<Record<number, ErrorCode>> = {
   [HttpStatus.FORBIDDEN]: ErrorCode.FORBIDDEN,
   [HttpStatus.NOT_FOUND]: ErrorCode.NOT_FOUND,
   [HttpStatus.CONFLICT]: ErrorCode.CONFLICT,
+  [HttpStatus.PAYLOAD_TOO_LARGE]: ErrorCode.FILE_TOO_LARGE,
   [HttpStatus.UNPROCESSABLE_ENTITY]: ErrorCode.VALIDATION_ERROR,
   [HttpStatus.TOO_MANY_REQUESTS]: ErrorCode.RATE_LIMITED,
 };
@@ -50,7 +51,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
           code: data.code ?? codeByStatus[status] ?? ErrorCode.INTERNAL_ERROR,
           message:
             typeof data.message === 'string' ? data.message : exception.message,
-          ...(data.details ? { details: data.details } : {}),
+          // Left out of the JSON when undefined.
+          details: data.details,
         },
       };
     }

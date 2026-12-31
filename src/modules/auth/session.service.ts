@@ -2,19 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { isUUID } from 'class-validator';
-import { IsNull, Not, Repository } from 'typeorm';
+import { type FindOptionsWhere, IsNull, Not, Repository } from 'typeorm';
 import { SecurityService } from '../../common/security/security.service';
 import type { Env } from '../../config/env';
+import type { IssuedSession } from './auth.types';
 import { Session } from './entities/session.entity';
 
 /** How long a just-replaced refresh token still works (the app may not have received the new one). */
 export const ROTATION_GRACE_MS = 30 * 1000;
-
-export interface IssuedSession {
-  sessionId: string;
-  userId: string;
-  refreshToken: string;
-}
 
 /** Refresh tokens look like `<sessionId>.<secret>` and change on every use. */
 @Injectable()
@@ -68,13 +63,16 @@ export class SessionService {
         return null;
       }
       const next = this.security.randomToken();
-      await repo.update(id, {
+      const changes: Partial<Session> = {
         refreshTokenHash: this.security.digest(next),
-        ...(current
-          ? { previousTokenHash: presented, rotatedAt: new Date(now) }
-          : {}),
         expiresAt: this.expiry(),
-      });
+      };
+      // A retry with the just-replaced token must not move the grace window.
+      if (current) {
+        changes.previousTokenHash = presented;
+        changes.rotatedAt = new Date(now);
+      }
+      await repo.update(id, changes);
       return {
         sessionId: id,
         userId: session.userId,
@@ -110,14 +108,9 @@ export class SessionService {
   }
 
   async revokeAll(userId: string, exceptSessionId?: string): Promise<void> {
-    await this.sessions.update(
-      {
-        userId,
-        revokedAt: IsNull(),
-        ...(exceptSessionId ? { id: Not(exceptSessionId) } : {}),
-      },
-      { revokedAt: new Date() },
-    );
+    const where: FindOptionsWhere<Session> = { userId, revokedAt: IsNull() };
+    if (exceptSessionId) where.id = Not(exceptSessionId);
+    await this.sessions.update(where, { revokedAt: new Date() });
   }
 
   private expiry(): Date {

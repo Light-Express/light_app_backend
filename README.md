@@ -22,7 +22,15 @@ Use a separate Neon branch for development, so migrations are never tried first 
 A local PostgreSQL also works: set `DATABASE_URL=postgresql://user:password@localhost:5432/light_express`
 and leave `DATABASE_DIRECT_URL` empty.
 
-API routes live under `/api/v1`. With no `SMTP_HOST`, emails are printed in the development log.
+API routes live under `/api/v1`. Email goes through ZeptoMail's API; with no `ZEPTO_API_KEY`, emails are printed in the development log. With no
+`MAPTILER_API_KEY`, address search uses a built-in list of Uyo places. With no `PAYSTACK_SECRET_KEY`, a fake
+Paystack approves every payment (use Paystack's test keys to try the real checkout). Production also needs its own
+`JWT_SECRET` and `DATA_ENCRYPTION_KEY` (`openssl rand -base64 32`); never change the encryption key once
+orders exist, or their delivery codes can no longer be read.
+Background jobs (rider dispatch, unpaid orders, payment checks) run every 30 s to 10 min; set `JOBS_ENABLED=false`
+to stop them. Without a rider app, `POST /api/v1/dev/orders/:id/simulate` plays a rider through an order (not in
+production).
+API docs: Swagger UI at http://localhost:3000/docs (JSON at `/docs/openapi.json`); off in production unless `SWAGGER_ENABLED=true`.
 
 ## Scripts
 

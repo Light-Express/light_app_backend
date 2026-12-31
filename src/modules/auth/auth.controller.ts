@@ -6,9 +6,22 @@ import {
   HttpStatus,
   Post,
 } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
 import { OptionalAuth, Public } from '../../common/decorators/auth.decorators';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { RequestUser } from '../../common/request-user';
+import {
+  ApiForgotPassword,
+  ApiLogin,
+  ApiLogout,
+  ApiRefresh,
+  ApiRegister,
+  ApiRequestLoginOtp,
+  ApiResendOtp,
+  ApiResetPassword,
+  ApiVerifyEmail,
+  ApiVerifyLoginOtp,
+} from './auth.docs';
 import { AuthService } from './auth.service';
 import {
   EmailCodeDto,
@@ -22,12 +35,14 @@ import {
   VerifyEmailDto,
 } from './dto/auth.dto';
 
+@ApiTags('auth')
 @Controller('auth')
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Public()
   @Post('register')
+  @ApiRegister()
   register(@Body() body: RegisterDto) {
     return this.auth.register(body);
   }
@@ -35,6 +50,7 @@ export class AuthController {
   @OptionalAuth()
   @Post('verify-email')
   @HttpCode(HttpStatus.OK)
+  @ApiVerifyEmail()
   verifyEmail(
     @Body() body: VerifyEmailDto,
     @CurrentUser() user?: RequestUser,
@@ -46,6 +62,7 @@ export class AuthController {
   @OptionalAuth()
   @Post('otp/resend')
   @HttpCode(HttpStatus.OK)
+  @ApiResendOtp()
   resendOtp(@Body() body: ResendOtpDto, @CurrentUser() user?: RequestUser) {
     return this.auth.resendOtp(body.email, body.purpose, user);
   }
@@ -53,6 +70,7 @@ export class AuthController {
   @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
+  @ApiLogin()
   login(@Body() body: LoginDto, @Headers('user-agent') device?: string) {
     return this.auth.login(body, device);
   }
@@ -60,6 +78,7 @@ export class AuthController {
   @Public()
   @Post('login/otp/request')
   @HttpCode(HttpStatus.OK)
+  @ApiRequestLoginOtp()
   requestLoginOtp(@Body() body: EmailDto) {
     return this.auth.requestLoginOtp(body.email);
   }
@@ -67,6 +86,7 @@ export class AuthController {
   @Public()
   @Post('login/otp/verify')
   @HttpCode(HttpStatus.OK)
+  @ApiVerifyLoginOtp()
   verifyLoginOtp(
     @Body() body: EmailCodeDto,
     @Headers('user-agent') device?: string,
@@ -77,6 +97,7 @@ export class AuthController {
   @Public()
   @Post('password/forgot')
   @HttpCode(HttpStatus.OK)
+  @ApiForgotPassword()
   forgotPassword(@Body() body: EmailDto) {
     return this.auth.forgotPassword(body.email);
   }
@@ -84,6 +105,7 @@ export class AuthController {
   @Public()
   @Post('password/reset')
   @HttpCode(HttpStatus.OK)
+  @ApiResetPassword()
   resetPassword(@Body() body: ResetPasswordDto) {
     return this.auth.resetPassword(body);
   }
@@ -91,12 +113,14 @@ export class AuthController {
   @Public()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
+  @ApiRefresh()
   refresh(@Body() body: RefreshDto) {
     return this.auth.refresh(body.refreshToken);
   }
 
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiLogout()
   logout(@Body() body: LogoutDto, @CurrentUser() user: RequestUser) {
     return this.auth.logout(user, body.scope);
   }
