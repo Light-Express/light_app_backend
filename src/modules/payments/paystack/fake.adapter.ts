@@ -34,6 +34,11 @@ export class FakePaystack extends PaystackClient {
     this.outcomes.set(reference, 'failed');
   }
 
+  /** The next verify of `reference` reports Paystack reversed the payment. */
+  reverse(reference: string): void {
+    this.outcomes.set(reference, 'reversed');
+  }
+
   /** The next verify of `reference` reports the checkout was left unpaid. */
   abandon(reference: string): void {
     this.outcomes.set(reference, 'abandoned');
