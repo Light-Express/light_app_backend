@@ -129,7 +129,7 @@ export class PaymentsService implements PaymentGateway {
     }
     const checkout = await this.start({
       userId: request.userId,
-      kind: 'ORDER',
+      kind: 'DELIVERY',
       amount: request.amount,
       orderId: request.orderId,
       saveCard: request.saveCard,
@@ -257,7 +257,7 @@ export class PaymentsService implements PaymentGateway {
   async refund(orderId: string, amount: number): Promise<void> {
     const payment = await this.payments.findOne({
       where: {
-        kind: 'ORDER',
+        kind: 'DELIVERY',
         orderId,
         status: In(['SUCCESS', 'REFUND_PENDING']),
       },

@@ -5,7 +5,8 @@ import type { PaystackStatus } from './paystack/paystack.port';
 /** Money rules for payments. Pure functions. */
 
 const PREFIX: Record<PaymentPurpose, string> = {
-  ORDER: 'ORD',
+  DELIVERY: 'ORD',
+  FOOD_ORDER: 'FOD',
   SUBSCRIPTION: 'SUB',
   RENEWAL: 'REN',
   TOP_UP: 'TOP',

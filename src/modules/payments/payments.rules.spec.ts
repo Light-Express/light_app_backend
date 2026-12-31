@@ -21,11 +21,11 @@ describe('payment rules', () => {
   });
 
   it('makes references Paystack accepts, one prefix per purpose', () => {
-    expect(newReference('ORDER')).toMatch(/^LX-ORD-[0-9A-F]{16}$/);
+    expect(newReference('DELIVERY')).toMatch(/^LX-ORD-[0-9A-F]{16}$/);
     expect(newReference('SUBSCRIPTION')).toMatch(/^LX-SUB-/);
     expect(newReference('RENEWAL')).toMatch(/^LX-REN-/);
     expect(newReference('TOP_UP')).toMatch(/^LX-TOP-/);
-    expect(newReference('ORDER')).not.toBe(newReference('ORDER'));
+    expect(newReference('DELIVERY')).not.toBe(newReference('DELIVERY'));
   });
 
   it('treats paid and refunded payments as settled', () => {

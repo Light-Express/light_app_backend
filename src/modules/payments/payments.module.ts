@@ -7,6 +7,7 @@ import { OrdersModule } from '../orders/orders.module';
 import { UsersModule } from '../users/users.module';
 import { CardsController } from './cards.controller';
 import { CardsService } from './cards.service';
+import { Invoice } from './entities/invoice.entity';
 import { Payment } from './entities/payment.entity';
 import { SavedCard } from './entities/saved-card.entity';
 import { WebhookEvent } from './entities/webhook-event.entity';
@@ -29,7 +30,7 @@ import { WebhooksController } from './webhooks.controller';
 @Global()
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Payment, SavedCard, WebhookEvent]),
+    TypeOrmModule.forFeature([Payment, Invoice, SavedCard, WebhookEvent]),
     UsersModule,
     OrdersModule,
   ],

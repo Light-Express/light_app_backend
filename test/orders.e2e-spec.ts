@@ -209,7 +209,7 @@ suite('orders (e2e, real database)', () => {
   const paid = async (userId: string, orderId: string, amount: number) => {
     const event: PaymentSucceededEvent = {
       reference: `LX_${randomUUID()}`,
-      kind: 'ORDER',
+      kind: 'DELIVERY',
       userId,
       orderId,
       amount,

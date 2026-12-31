@@ -24,7 +24,7 @@ export class PaymentsController {
     @Body() body: VerifyPaymentDto,
   ): Promise<VerifyPaymentResponse> {
     const payment = await this.payments.verify(user.id, body.reference);
-    if (payment.kind !== 'ORDER' || !payment.orderId) {
+    if (payment.kind !== 'DELIVERY' || !payment.orderId) {
       return { status: payment.status };
     }
     const order = await this.orders.get(user.id, payment.orderId);
