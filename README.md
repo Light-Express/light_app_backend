@@ -22,7 +22,7 @@ Use a separate Neon branch for development, so migrations are never tried first 
 A local PostgreSQL also works: set `DATABASE_URL=postgresql://user:password@localhost:5432/light_express`
 and leave `DATABASE_DIRECT_URL` empty.
 
-API routes live under `/api/v1`. With no `SMTP_HOST`, emails are printed in the development log. With no
+API routes live under `/api/v1`. Email goes through ZeptoMail's API; with no `ZEPTO_API_KEY`, emails are printed in the development log. With no
 `MAPTILER_API_KEY`, address search uses a built-in list of Uyo places. With no `PAYSTACK_SECRET_KEY`, a fake
 Paystack approves every payment (use Paystack's test keys to try the real checkout). Production also needs its own
 `JWT_SECRET` and `DATA_ENCRYPTION_KEY` (`openssl rand -base64 32`); never change the encryption key once

@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { parse } from 'dotenv';
 import { DataSource } from 'typeorm';
 
 /**
@@ -6,11 +8,13 @@ import { DataSource } from 'typeorm';
  */
 export async function migrateTestDatabase(testUrl: string): Promise<void> {
   Object.assign(process.env, {
+    // The queues need Redis; the tests use the one in .env, under the "lx:test" prefix.
+    REDIS_URL: redisUrl(),
     NODE_ENV: 'test',
     LOG_LEVEL: 'silent',
     DATABASE_URL: testUrl,
     DATABASE_DIRECT_URL: '',
-    SMTP_HOST: '',
+    ZEPTO_API_KEY: '',
     MAPTILER_API_KEY: '',
     PAYSTACK_SECRET_KEY: '',
     PAYSTACK_PUBLIC_KEY: '',
@@ -46,4 +50,12 @@ export async function migrateTestDatabase(testUrl: string): Promise<void> {
   } finally {
     await migrator.destroy();
   }
+}
+
+/** TEST_REDIS_URL, else REDIS_URL from the shell, else REDIS_URL from .env. */
+function redisUrl(): string {
+  const fromShell = process.env.TEST_REDIS_URL ?? process.env.REDIS_URL;
+  if (fromShell) return fromShell;
+  if (!existsSync('.env')) return '';
+  return parse(readFileSync('.env')).REDIS_URL ?? '';
 }

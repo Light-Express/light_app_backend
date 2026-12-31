@@ -1,4 +1,10 @@
-import { DEFAULT_JOB_OPTIONS, QUEUES, queuePrefix } from './queues';
+import {
+  DEFAULT_JOB_OPTIONS,
+  QUEUES,
+  queuePrefix,
+  WORKER_DRAIN_DELAY_SECONDS,
+  WORKER_STALLED_INTERVAL_MS,
+} from './queues';
 
 describe('queues', () => {
   it('keeps emails and invoices in separate queues', () => {
@@ -10,11 +16,17 @@ describe('queues', () => {
     expect(queuePrefix('test')).not.toBe(queuePrefix('development'));
   });
 
-  it('retries with growing gaps and keeps failures for a week', () => {
+  it('retries with growing gaps, deletes finished jobs and keeps few failures', () => {
     expect(DEFAULT_JOB_OPTIONS).toMatchObject({
       attempts: 5,
       backoff: { type: 'exponential', delay: 30_000 },
-      removeOnFail: { age: 604_800 },
+      removeOnComplete: true,
+      removeOnFail: { age: 259_200, count: 100 },
     });
+  });
+
+  it('keeps idle workers quiet', () => {
+    expect(WORKER_DRAIN_DELAY_SECONDS).toBeGreaterThan(5);
+    expect(WORKER_STALLED_INTERVAL_MS).toBeGreaterThan(30_000);
   });
 });
