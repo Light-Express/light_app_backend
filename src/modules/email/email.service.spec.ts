@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { jest } from '@jest/globals';
 import type { Queue } from 'bullmq';
+import { LOGO_PNG_BASE64 } from './brand/logo';
 import { EmailService, SEND_EMAIL_JOB } from './email.service';
 import type { EmailSender, OutgoingEmail } from './sender/email-sender.port';
 
@@ -64,5 +65,17 @@ describe('EmailService', () => {
     const send = jest.fn((_email: OutgoingEmail) => Promise.resolve());
     await serviceWith(() => Promise.resolve({}), send).send(email);
     expect(send).toHaveBeenCalledWith(email);
+  });
+
+  it('attaches the logo when the email shows it', async () => {
+    const send = jest.fn((_email: OutgoingEmail) => Promise.resolve());
+    const branded = { ...email, html: '<img src="cid:lx-logo">' };
+    await serviceWith(() => Promise.resolve({}), send).send(branded);
+    expect(send).toHaveBeenCalledWith({
+      ...branded,
+      inlineImages: [
+        { cid: 'lx-logo', mimeType: 'image/png', base64: LOGO_PNG_BASE64 },
+      ],
+    });
   });
 });

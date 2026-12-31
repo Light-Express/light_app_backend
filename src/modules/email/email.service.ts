@@ -2,6 +2,7 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
 import type { Queue } from 'bullmq';
 import { QUEUES } from '../../common/queues/queues';
+import { LOGO_CID, LOGO_PNG_BASE64 } from './brand/logo';
 import type { EmailContent } from './email.types';
 import { EmailSender, type OutgoingEmail } from './sender/email-sender.port';
 
@@ -20,9 +21,24 @@ export class EmailService {
     @InjectQueue(QUEUES.emails) private readonly emails: Queue<OutgoingEmail>,
   ) {}
 
-  /** Sends now, throwing on failure. The `emails` worker uses this; others should `queue`. */
+  /**
+   * Sends now, throwing on failure. The `emails` worker uses this; others should `queue`. The
+   * logo is attached here, not when queued, so the job in Redis stays small.
+   */
   async send(email: OutgoingEmail): Promise<void> {
-    await this.sender.send(email);
+    if (!email.html.includes(`cid:${LOGO_CID}`)) {
+      await this.sender.send(email);
+      return;
+    }
+    await this.sender.send({
+      to: email.to,
+      subject: email.subject,
+      html: email.html,
+      text: email.text,
+      inlineImages: [
+        { cid: LOGO_CID, mimeType: 'image/png', base64: LOGO_PNG_BASE64 },
+      ],
+    });
   }
 
   /**
