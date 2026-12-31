@@ -4,6 +4,7 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
 import { CacheModule } from './common/cache/cache.module';
 import { HttpModule } from './common/http.module';
 import { JobsModule } from './common/jobs/jobs.module';
+import { QueuesModule } from './common/queues/queues.module';
 import { loggerModule } from './common/logger.module';
 import { SecurityModule } from './common/security/security.module';
 import { validateEnv } from './config/env';
@@ -42,6 +43,8 @@ import { WaitlistModule } from './modules/waitlist/waitlist.module';
     // "Something happened" between modules (payment succeeded, order status changed).
     EventEmitterModule.forRoot(),
     JobsModule,
+    // BullMQ queues on Redis: emails and invoices.
+    QueuesModule,
     HttpModule,
     SecurityModule,
     DatabaseModule,

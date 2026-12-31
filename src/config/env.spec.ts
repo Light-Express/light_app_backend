@@ -2,6 +2,7 @@ import { swaggerEnabled, validateEnv } from './env';
 
 const base = {
   DATABASE_URL: 'postgresql://user:pass@localhost:5432/light_express',
+  REDIS_URL: 'redis://localhost:6379',
 };
 
 describe('validateEnv', () => {
@@ -31,6 +32,19 @@ describe('validateEnv', () => {
     expect(() => validateEnv({ ...base, JOBS_ENABLED: 'no' })).toThrow(
       /JOBS_ENABLED/,
     );
+  });
+
+  it('requires a redis:// or rediss:// REDIS_URL for the queues', () => {
+    expect(() => validateEnv({ DATABASE_URL: base.DATABASE_URL })).toThrow(
+      /REDIS_URL/,
+    );
+    expect(() =>
+      validateEnv({ ...base, REDIS_URL: 'https://example.upstash.io' }),
+    ).toThrow(/REDIS_URL/);
+    expect(
+      validateEnv({ ...base, REDIS_URL: 'rediss://default:t@host:6379' })
+        .REDIS_URL,
+    ).toBe('rediss://default:t@host:6379');
   });
 
   it('parses lists and numbers from strings', () => {
