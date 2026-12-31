@@ -1,13 +1,15 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
 import type { Queue } from 'bullmq';
+import { addJob } from '../../common/queues/add-job';
 import { QUEUES } from '../../common/queues/queues';
 import { LOGO_CID, LOGO_PNG_BASE64 } from './brand/logo';
-import type { EmailContent } from './email.types';
-import { EmailSender, type OutgoingEmail } from './sender/email-sender.port';
-
-/** How long a request waits for Redis to take the job before giving up on it. */
-const ENQUEUE_TIMEOUT_MS = 5000;
+import type { EmailContent, QueueEmailOptions } from './email.types';
+import {
+  type EmailJob,
+  EmailSender,
+  type OutgoingEmail,
+} from './sender/email-sender.port';
 
 /** The job name on the `emails` queue. */
 export const SEND_EMAIL_JOB = 'send';
@@ -18,7 +20,7 @@ export class EmailService {
 
   constructor(
     private readonly sender: EmailSender,
-    @InjectQueue(QUEUES.emails) private readonly emails: Queue<OutgoingEmail>,
+    @InjectQueue(QUEUES.emails) private readonly emails: Queue<EmailJob>,
   ) {}
 
   /**
@@ -26,49 +28,46 @@ export class EmailService {
    * logo is attached here, not when queued, so the job in Redis stays small.
    */
   async send(email: OutgoingEmail): Promise<void> {
-    if (!email.html.includes(`cid:${LOGO_CID}`)) {
-      await this.sender.send(email);
-      return;
-    }
-    await this.sender.send({
+    const outgoing: OutgoingEmail = {
       to: email.to,
       subject: email.subject,
       html: email.html,
       text: email.text,
-      inlineImages: [
+    };
+    if (email.html.includes(`cid:${LOGO_CID}`)) {
+      outgoing.inlineImages = [
         { cid: LOGO_CID, mimeType: 'image/png', base64: LOGO_PNG_BASE64 },
-      ],
-    });
+      ];
+    }
+    await this.sender.send(outgoing);
   }
 
   /**
    * Puts the email on the `emails` queue, where a worker sends it with retries. Resolves once
    * Redis has the job, so "we sent a code" is true when the request answers. Never throws: if
-   * Redis can't take it within 5 s the failure is logged and the request carries on.
+   * Redis can't take it within 5 s the failure is logged and it resolves false.
    */
-  async queue(to: string, content: EmailContent): Promise<void> {
-    const email: OutgoingEmail = {
+  async queue(
+    to: string,
+    content: EmailContent,
+    options: QueueEmailOptions = {},
+  ): Promise<boolean> {
+    const job: EmailJob = {
       to,
       subject: content.subject,
       html: content.html,
       text: content.text,
     };
-    let timer: NodeJS.Timeout | undefined;
-    const timeout = new Promise<never>((_resolve, reject) => {
-      timer = setTimeout(
-        () => reject(new Error('Redis did not answer in time')),
-        ENQUEUE_TIMEOUT_MS,
-      );
-    });
+    if (options.tag) job.tag = options.tag;
     try {
-      await Promise.race([this.emails.add(SEND_EMAIL_JOB, email), timeout]);
+      await addJob(this.emails, SEND_EMAIL_JOB, job, { jobId: options.jobId });
+      return true;
     } catch (error) {
       this.logger.error(
         `Could not queue "${content.subject}"`,
         error instanceof Error ? error.stack : String(error),
       );
-    } finally {
-      clearTimeout(timer);
+      return false;
     }
   }
 }

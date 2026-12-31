@@ -14,7 +14,11 @@ const email: OutgoingEmail = {
 };
 
 const serviceWith = (
-  add: (name: string, data: OutgoingEmail) => Promise<unknown>,
+  add: (
+    name: string,
+    data: OutgoingEmail,
+    options: unknown,
+  ) => Promise<unknown>,
   send: (email: OutgoingEmail) => Promise<void> = () => Promise.resolve(),
 ) =>
   new EmailService(
@@ -32,18 +36,36 @@ describe('EmailService', () => {
     const add = jest.fn((_name: string, _data: OutgoingEmail) =>
       Promise.resolve({}),
     );
-    await serviceWith(add).queue('a@x.ng', content);
-    expect(add).toHaveBeenCalledWith(SEND_EMAIL_JOB, email);
+    expect(await serviceWith(add).queue('a@x.ng', content)).toBe(true);
+    expect(add).toHaveBeenCalledWith(SEND_EMAIL_JOB, email, {
+      jobId: undefined,
+    });
+  });
+
+  it('passes a tag and a fixed job id when asked', async () => {
+    const add = jest.fn(
+      (_name: string, _data: OutgoingEmail, _options: unknown) =>
+        Promise.resolve({}),
+    );
+    await serviceWith(add).queue('a@x.ng', content, {
+      tag: 'invoice:1',
+      jobId: 'invoice-email-1',
+    });
+    expect(add).toHaveBeenCalledWith(
+      SEND_EMAIL_JOB,
+      { ...email, tag: 'invoice:1' },
+      { jobId: 'invoice-email-1' },
+    );
   });
 
   it('logs instead of throwing when Redis refuses the job', async () => {
     const logged = jest
       .spyOn(Logger.prototype, 'error')
       .mockImplementation(() => undefined);
-    await serviceWith(() => Promise.reject(new Error('down'))).queue(
-      'a@x.ng',
-      content,
-    );
+    const queued = await serviceWith(() =>
+      Promise.reject(new Error('down')),
+    ).queue('a@x.ng', content);
+    expect(queued).toBe(false);
     expect(logged).toHaveBeenCalled();
   });
 

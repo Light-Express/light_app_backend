@@ -55,7 +55,11 @@ import {
   splitCancellation,
   statusesFor,
 } from './orders.rules';
-import type { CreateOrderResponse, OrderResponse } from './orders.types';
+import type {
+  CreateOrderResponse,
+  OrderInvoiceLine,
+  OrderResponse,
+} from './orders.types';
 import { quoteExpired, QuotesService } from './quotes.service';
 
 const DELIVERY_OTP_DIGITS = 6;
@@ -178,6 +182,37 @@ export class OrdersService {
       page: page.page,
       hasMore: page.hasMore,
     };
+  }
+
+  /**
+   * For the payment's invoice: each drop and its price, then any promo discount and Light Credit
+   * as negative lines, so the lines add up to what was left to pay by card.
+   */
+  async invoiceDetails(
+    orderId: string,
+  ): Promise<{ code: string; lines: OrderInvoiceLine[] }> {
+    const order = await this.orders.findOneOrFail({
+      where: { id: orderId },
+      relations: { stops: true, promo: true },
+    });
+    const drops = (order.stops ?? [])
+      .filter((stop) => stop.type === 'DROPOFF')
+      .sort((a, b) => a.sequence - b.sequence);
+    const lines: OrderInvoiceLine[] = drops.map((stop) => ({
+      description: `Drop ${stop.sequence}: ${stop.address} (${stop.distanceFromPickupKm.toFixed(1)} km)`,
+      amount: stop.price,
+    }));
+    if (order.discount > 0) {
+      const label = order.promo ? `Promo ${order.promo.code}` : 'Discount';
+      lines.push({ description: label, amount: -order.discount });
+    }
+    if (order.creditUsed > 0) {
+      lines.push({
+        description: 'Paid with Light Credit',
+        amount: -order.creditUsed,
+      });
+    }
+    return { code: order.code, lines };
   }
 
   /** GET /orders/:id */

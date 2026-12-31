@@ -28,6 +28,7 @@ import {
   isSettled,
   newReference,
   outcomeOf,
+  REVERSED_REASON,
   toKobo,
 } from './payments.rules';
 import {
@@ -228,7 +229,13 @@ export class PaymentsService implements PaymentGateway {
       return { payment, outcome: 'SUCCEEDED' };
     }
 
-    if (outcome === 'FAILED') return this.fail(payment, 'Declined by Paystack');
+    if (outcome === 'FAILED') {
+      const reason =
+        transaction.status === 'reversed'
+          ? REVERSED_REASON
+          : 'Declined by Paystack';
+      return this.fail(payment, reason);
+    }
 
     // Left unpaid (or still in progress): it can still be paid with the same checkout.
     if (outcome === 'ABANDONED') payment.status = 'ABANDONED';
@@ -257,6 +264,7 @@ export class PaymentsService implements PaymentGateway {
       kind: payment.kind,
       userId: payment.userId,
       orderId: payment.orderId ?? undefined,
+      reversed: payment.failureReason === REVERSED_REASON,
     };
     await this.emitter.emitAsync(EVENTS.paymentFailed, event);
   }

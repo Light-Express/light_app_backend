@@ -21,6 +21,10 @@ import {
   FAKE_WEBHOOK_SECRET,
   FakePaystack,
 } from '../src/modules/payments/paystack/fake.adapter';
+import {
+  EmailSender,
+  type OutgoingEmail,
+} from '../src/modules/email/sender/email-sender.port';
 import { PaystackClient } from '../src/modules/payments/paystack/paystack.port';
 import { migrateTestDatabase } from './support/database';
 
@@ -42,6 +46,25 @@ const fakeNotifier: Notifier = {
   },
   sendSms: () => Promise.resolve(),
 };
+/** Every email the app sent, instead of ZeptoMail. */
+const inbox: OutgoingEmail[] = [];
+const fakeSender = {
+  send: (email: OutgoingEmail) => {
+    inbox.push(email);
+    return Promise.resolve();
+  },
+};
+
+/** Retries `check` every 200 ms for up to 20 s (queues and workers run on their own). */
+async function eventually<T>(check: () => Promise<T | undefined>): Promise<T> {
+  for (let tries = 0; tries < 100; tries++) {
+    const found = await check();
+    if (found !== undefined) return found;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  throw new Error('Gave up waiting');
+}
+
 const fakeCredit: CreditAccount = {
   balance: () => Promise.resolve(null),
   hold: () => Promise.resolve(),
@@ -184,9 +207,17 @@ suite('payments (e2e, real database)', () => {
     await migrateTestDatabase(testUrl!);
     initializeTransactionalContext();
     const { AppModule } = await import('../src/app.module.js');
+    const { INVOICE_DELAY_MS } =
+      await import('../src/modules/payments/invoices.service.js');
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule, FakePortsModule],
-    }).compile();
+    })
+      .overrideProvider(EmailSender)
+      .useValue(fakeSender)
+      // Invoices are made at once here instead of 20 s after the payment.
+      .overrideProvider(INVOICE_DELAY_MS)
+      .useValue(0)
+      .compile();
     app = moduleRef.createNestApplication<NestExpressApplication>({
       rawBody: true,
     });
@@ -434,6 +465,119 @@ suite('payments (e2e, real database)', () => {
         status: 'REFUNDED',
         amount: order.total,
       });
+    });
+  });
+
+  describe('invoices and payment emails', () => {
+    const emailOf = async (userId: string) => {
+      const [row] = (await db.query('SELECT email FROM users WHERE id = $1', [
+        userId,
+      ])) as { email: string }[];
+      return row.email;
+    };
+    const mailTo = (to: string, subject: string) =>
+      inbox.filter(
+        (mail) => mail.to === to && mail.subject.startsWith(subject),
+      );
+    const invoiceRows = (reference: string) =>
+      db.query(
+        `SELECT i.* FROM invoices i JOIN payments p ON p.id = i.payment_id WHERE p.reference = $1`,
+        [reference],
+      ) as Promise<
+        {
+          invoice_number: string;
+          amount: number;
+          type: string;
+          billed_to_email: string;
+          line_items: { description: string; amount: number }[];
+          email_status: string;
+          emailed_at: Date | null;
+        }[]
+      >;
+
+    it('makes one invoice for a successful payment and emails it', async () => {
+      const user = await signedIn();
+      const email = await emailOf(user.id);
+      const { order, payment } = await placeOrder(user.token);
+      await verify(user.token, payment!.reference).expect(200);
+
+      const invoice = await eventually(async () => {
+        const [row] = await invoiceRows(payment!.reference);
+        return row?.email_status === 'SENT' ? row : undefined;
+      });
+      expect(invoice.invoice_number).toMatch(/^LX-INV-\d{6,}$/);
+      expect(invoice).toMatchObject({
+        amount: order.total,
+        type: 'DELIVERY',
+        billed_to_email: email,
+      });
+      expect(invoice.emailed_at).not.toBeNull();
+      const lineTotal = invoice.line_items.reduce(
+        (total, line) => total + line.amount,
+        0,
+      );
+      expect(lineTotal).toBe(order.total);
+      expect(invoice.line_items[0].description).toMatch(/^Drop 1: /);
+
+      const sent = mailTo(email, 'Your Light Express invoice');
+      expect(sent).toHaveLength(1);
+      expect(sent[0].subject).toBe(
+        `Your Light Express invoice ${invoice.invoice_number}`,
+      );
+      expect(sent[0].html).toContain(payment!.reference);
+      expect(sent[0].inlineImages?.[0]?.cid).toBe('lx-logo');
+
+      // Running the job again makes no second invoice and sends nothing.
+      const { InvoicesService } =
+        await import('../src/modules/payments/invoices.service.js');
+      await app.get(InvoicesService).issueAndSend(payment!.reference);
+      expect(await invoiceRows(payment!.reference)).toHaveLength(1);
+      expect(mailTo(email, 'Your Light Express invoice')).toHaveLength(1);
+    });
+
+    it('emails a failed payment once, with its reference', async () => {
+      const user = await signedIn();
+      const email = await emailOf(user.id);
+      const { payment } = await placeOrder(user.token);
+      paystack.fail(payment!.reference);
+      await verify(user.token, payment!.reference).expect(200);
+
+      const [sent] = await eventually(async () => {
+        const found = mailTo(email, "Your payment didn't go through");
+        return found.length > 0 ? found : undefined;
+      });
+      expect(sent.text).toContain(payment!.reference);
+
+      paystack.fail(payment!.reference);
+      await verify(user.token, payment!.reference).expect(200);
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      expect(mailTo(email, "Your payment didn't go through")).toHaveLength(1);
+      expect(await invoiceRows(payment!.reference)).toEqual([]);
+    });
+
+    it('emails a reversed payment as reversed', async () => {
+      const user = await signedIn();
+      const email = await emailOf(user.id);
+      const { payment } = await placeOrder(user.token);
+      paystack.reverse(payment!.reference);
+      const response = await verify(user.token, payment!.reference).expect(200);
+      expect(response.body.status).toBe('FAILED');
+
+      const [sent] = await eventually(async () => {
+        const found = mailTo(email, 'Your payment was reversed');
+        return found.length > 0 ? found : undefined;
+      });
+      expect(sent.text).toContain(payment!.reference);
+    });
+
+    it('sends nothing for an abandoned checkout', async () => {
+      const user = await signedIn();
+      const email = await emailOf(user.id);
+      const { payment } = await placeOrder(user.token);
+      paystack.abandon(payment!.reference);
+      await verify(user.token, payment!.reference).expect(200);
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      expect(inbox.filter((mail) => mail.to === email)).toEqual([]);
     });
   });
 

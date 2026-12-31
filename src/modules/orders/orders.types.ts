@@ -190,6 +190,12 @@ export interface AdminOrderResponse {
   searchingSince?: string;
 }
 
+/** One line of an order's invoice, in naira; a discount or credit is negative. */
+export interface OrderInvoiceLine {
+  description: string;
+  amount: number;
+}
+
 /** POST /orders. `payment` is what is left to pay by card, or `null` when nothing is. */
 export interface CreateOrderResponse {
   order: OrderResponse;
