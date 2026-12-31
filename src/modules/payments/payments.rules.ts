@@ -52,3 +52,33 @@ export function signatureMatches(expected: string, received?: string): boolean {
   const b = Buffer.from(received, 'hex');
   return a.length > 0 && a.length === b.length && timingSafeEqual(a, b);
 }
+
+/** The failure reason stored when Paystack reverses a payment, so its email says so. */
+export const REVERSED_REASON = 'Reversed by Paystack';
+
+/** What the invoice and emails call each purpose. */
+export const PURPOSE_LABELS: Record<PaymentPurpose, string> = {
+  DELIVERY: 'Delivery',
+  FOOD_ORDER: 'Food order',
+  SUBSCRIPTION: 'Subscription',
+  TOP_UP: 'Credit top-up',
+  RENEWAL: 'Subscription renewal',
+};
+
+/** "Card via Paystack", from Paystack's channel ("card", "bank_transfer", "ussd", …). */
+export function paidWithLabel(channel: string | null): string {
+  const labels: Record<string, string> = {
+    card: 'Card',
+    bank: 'Bank account',
+    bank_transfer: 'Bank transfer',
+    ussd: 'USSD',
+    qr: 'QR code',
+    mobile_money: 'Mobile money',
+  };
+  const label = channel ? labels[channel] : undefined;
+  return label ? `${label} via Paystack` : 'Paystack';
+}
+
+/** "LX-INV-000123" from the sequence's next value. */
+export const invoiceNumber = (sequence: number) =>
+  `LX-INV-${String(sequence).padStart(6, '0')}`;

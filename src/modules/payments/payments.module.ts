@@ -3,11 +3,14 @@ import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { PAYMENT_GATEWAY } from '../../common/ports/payment-gateway.port';
 import type { Env } from '../../config/env';
+import { EmailModule } from '../email/email.module';
 import { OrdersModule } from '../orders/orders.module';
 import { UsersModule } from '../users/users.module';
 import { CardsController } from './cards.controller';
 import { CardsService } from './cards.service';
 import { Invoice } from './entities/invoice.entity';
+import { InvoiceProcessor } from './invoice.processor';
+import { INVOICE_DELAY_MS, InvoicesService } from './invoices.service';
 import { Payment } from './entities/payment.entity';
 import { SavedCard } from './entities/saved-card.entity';
 import { WebhookEvent } from './entities/webhook-event.entity';
@@ -21,8 +24,8 @@ import { PaystackClient } from './paystack/paystack.port';
 import { WebhooksController } from './webhooks.controller';
 
 /**
- * Owns /payments/verify, /webhooks/paystack, /me/cards and refunds. The only code that talks
- * to Paystack.
+ * Owns /payments/verify, /webhooks/paystack, /me/cards, refunds and invoices (made 20 s after a
+ * successful payment and emailed). The only code that talks to Paystack.
  *
  * Global so the `PAYMENT_GATEWAY` port reaches orders (and later subscriptions and credit)
  * without them importing this module, which imports `OrdersModule` for the verify response.
@@ -33,6 +36,7 @@ import { WebhooksController } from './webhooks.controller';
     TypeOrmModule.forFeature([Payment, Invoice, SavedCard, WebhookEvent]),
     UsersModule,
     OrdersModule,
+    EmailModule,
   ],
   controllers: [PaymentsController, CardsController, WebhooksController],
   providers: [
@@ -53,6 +57,9 @@ import { WebhooksController } from './webhooks.controller';
     PaymentsService,
     PaystackWebhookService,
     PaymentsJobs,
+    InvoicesService,
+    InvoiceProcessor,
+    { provide: INVOICE_DELAY_MS, useValue: 20_000 },
     { provide: PAYMENT_GATEWAY, useExisting: PaymentsService },
   ],
   exports: [PAYMENT_GATEWAY, PaymentsService],
