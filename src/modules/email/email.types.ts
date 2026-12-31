@@ -1,4 +1,4 @@
-/** What the templates in `email.templates.ts` produce. */
+/** What the templates (`email.templates.ts`, `templates/`) produce. */
 export interface EmailContent {
   subject: string;
   html: string;
