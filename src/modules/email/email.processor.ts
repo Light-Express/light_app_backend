@@ -6,7 +6,8 @@ import {
   WORKER_DRAIN_DELAY_SECONDS,
   WORKER_STALLED_INTERVAL_MS,
 } from '../../common/queues/queues';
-import { EmailSender, type OutgoingEmail } from './sender/email-sender.port';
+import { EmailService } from './email.service';
+import type { OutgoingEmail } from './sender/email-sender.port';
 
 /**
  * The `emails` worker: sends each queued email through ZeptoMail. A failure throws, so BullMQ
@@ -20,12 +21,12 @@ import { EmailSender, type OutgoingEmail } from './sender/email-sender.port';
 export class EmailProcessor extends WorkerHost {
   private readonly logger = new Logger(EmailProcessor.name);
 
-  constructor(private readonly sender: EmailSender) {
+  constructor(private readonly emails: EmailService) {
     super();
   }
 
   async process(job: Job<OutgoingEmail>): Promise<void> {
-    await this.sender.send(job.data);
+    await this.emails.send(job.data);
   }
 
   @OnWorkerEvent('failed')

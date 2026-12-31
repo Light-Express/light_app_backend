@@ -1,0 +1,92 @@
+import { LOGO_CID } from '../brand/logo';
+
+/**
+ * The app's palette (light_mobile_app/src/theme): navy text, lime accent, the darker lime for
+ * text on white, pearl background.
+ */
+export const BRAND = {
+  navy: '#1F2633',
+  lime: '#A6D82E',
+  limeText: '#6E9A12',
+  pearl: '#EEF1F5',
+  border: '#E3E8EF',
+  muted: '#5B6577',
+  white: '#FFFFFF',
+  success: '#16A34A',
+  successSoft: '#DCFCE7',
+  warning: '#D97706',
+  warningSoft: '#FEF3C7',
+  danger: '#DC2626',
+  dangerSoft: '#FEE2E2',
+} as const;
+
+/** The app's font when the reader has it, then each system's own. */
+export const FONT =
+  "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
+
+export const escapeHtml = (value: string) =>
+  value.replaceAll(/[&<>"']/g, (char) => `&#${char.codePointAt(0)};`);
+
+export type PillTone = 'success' | 'warning' | 'danger';
+
+/** A small rounded status label, e.g. PAID or FAILED. */
+export function pill(label: string, tone: PillTone): string {
+  const colours = {
+    success: [BRAND.success, BRAND.successSoft],
+    warning: [BRAND.warning, BRAND.warningSoft],
+    danger: [BRAND.danger, BRAND.dangerSoft],
+  }[tone];
+  return `<span style="display:inline-block;padding:4px 10px;border-radius:999px;background:${colours[1]};color:${colours[0]};font-size:12px;font-weight:700;letter-spacing:0.04em">${escapeHtml(label)}</span>`;
+}
+
+interface Layout {
+  /** The grey preview line inboxes show next to the subject. */
+  preheader: string;
+  /** Already-escaped HTML for the card's body. */
+  body: string;
+}
+
+/**
+ * Every branded email: pearl background, a white card with a lime bar on top, the logo and name,
+ * then the body and a short footer. Tables and inline styles only, so Gmail, Outlook and Apple
+ * Mail all show it the same way.
+ */
+export function brandedEmail({ preheader, body }: Layout): string {
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Light Express</title>
+</head>
+<body style="margin:0;padding:0;background:${BRAND.pearl};font-family:${FONT};color:${BRAND.navy}">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(preheader)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${BRAND.pearl}">
+<tr><td align="center" style="padding:32px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:${BRAND.white};border:1px solid ${BRAND.border};border-radius:16px;overflow:hidden">
+<tr><td style="height:4px;background:${BRAND.lime};font-size:0;line-height:0">&nbsp;</td></tr>
+<tr><td style="padding:28px 32px 8px">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr>
+<td style="vertical-align:middle"><img src="cid:${LOGO_CID}" width="44" height="44" alt="" style="display:block;border:0;border-radius:11px"></td>
+<td style="vertical-align:middle;padding-left:12px">
+<div style="font-size:18px;font-weight:700;color:${BRAND.navy}">Light Express</div>
+<div style="font-size:12px;font-weight:600;color:${BRAND.limeText}">Limelight Couriers</div>
+</td>
+</tr></table>
+</td></tr>
+<tr><td style="padding:16px 32px 32px">
+${body}
+</td></tr>
+</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
+<tr><td style="padding:20px 32px;font-size:12px;line-height:18px;color:${BRAND.muted};text-align:center">
+Questions? Reply to this email and our support team will help.<br>
+Light Express &middot; Limelight Couriers
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>`;
+}

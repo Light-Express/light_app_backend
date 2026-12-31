@@ -87,4 +87,16 @@ describe('ZeptoMailSender', () => {
     );
     expect(error.message).not.toContain('secret-token');
   });
+
+  it('sends inline images for the logo', async () => {
+    const fetchMock = reply({ message: 'OK' }, 201);
+    await new ZeptoMailSender(settings).send({
+      ...email,
+      inlineImages: [{ cid: 'lx-logo', mimeType: 'image/png', base64: 'AAAA' }],
+    });
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(init.body as string).inline_images).toEqual([
+      { cid: 'lx-logo', mime_type: 'image/png', content: 'AAAA' },
+    ]);
+  });
 });
