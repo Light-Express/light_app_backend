@@ -118,7 +118,7 @@ Cancel policy (server-enforced, `CANCEL_NOT_ALLOWED` 409 otherwise):
 | Status | Allowed | Fee |
 | ------ | ------- | --- |
 | PENDING_PAYMENT, SCHEDULED, SEARCHING_RIDER, UNASSIGNED | yes | 0 |
-| RIDER_ASSIGNED, AT_PICKUP | yes | `cancellationFee` (₦300) |
+| RIDER_ASSIGNED, AT_PICKUP | yes | `cancellationFee` (₦1,000) |
 | IN_TRANSIT and later | no | – |
 
 ## 6. Cross-module contracts (agree these before parallel work)
@@ -182,7 +182,9 @@ maps are OpenStreetMap/MapTiler, not Google. If the product owner reverses any o
 
 1. **Rider and admin apps.** Their contracts are not written. Module 08 defines a minimal rider API and admin API so the
    customer flow can be completed end to end; confirm or replace when those apps are specced.
-2. **Cancellation fee on credit orders** is taken from credit first, then the card (as the mock does). Confirm.
+2. **Cancellation fee** (decided): kept out of what was paid for the order. With a Light plan the rest goes to Light Credit;
+   without one the card part is refunded to the card. Free cancellations refund the card as before. The app's cancel sheet
+   still says card money always goes back to the card.
 3. **Referral reward.** The app shows "10 points per activated referral" and no redemption. Default: record points only.
 4. **Pay on delivery** is behind `featureFlags.payOnDelivery` (default off). Who collects the cash and when is `PAID` set?
 5. **Estimating distance/ETA.** Default: haversine × 1.3 road factor like the app; swap in a routing API later (module 03).

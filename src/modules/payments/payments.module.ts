@@ -47,8 +47,15 @@ import { WebhooksController } from './webhooks.controller';
         const secretKey = config.get('PAYSTACK_SECRET_KEY', { infer: true });
         const publicKey = config.get('PAYSTACK_PUBLIC_KEY', { infer: true });
         if (secretKey) return new PaystackHttpClient(secretKey, publicKey);
+        // Only tests may use the fake: it approves every payment. The env check already refuses
+        // to start anywhere else without a key; this guards against that check being bypassed.
+        if (config.get('NODE_ENV', { infer: true }) !== 'test') {
+          throw new Error(
+            'PAYSTACK_SECRET_KEY is not set. Only NODE_ENV=test may use the fake Paystack.',
+          );
+        }
         new Logger(PaymentsModule.name).warn(
-          'PAYSTACK_SECRET_KEY is not set: a fake Paystack approves every payment.',
+          'PAYSTACK_SECRET_KEY is not set: tests use a fake Paystack that approves every payment.',
         );
         return new FakePaystack();
       },

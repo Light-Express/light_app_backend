@@ -17,4 +17,13 @@ export interface CreditAccount {
   ): Promise<void>;
   /** Gives an order's hold back, keeping `fee` (a cancellation fee). */
   release(userId: string, orderId: string, fee: number): Promise<void>;
+  /**
+   * Adds money paid by card for a cancelled order, less the cancellation fee, to the user's
+   * credit instead of refunding the card.
+   */
+  returnToCredit(
+    userId: string,
+    order: { id: string; code: string },
+    amount: number,
+  ): Promise<void>;
 }

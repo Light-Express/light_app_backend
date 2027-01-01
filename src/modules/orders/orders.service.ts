@@ -249,8 +249,9 @@ export class OrdersService {
   }
 
   /**
-   * Cancels with `fee` kept: from Light Credit first, then from the card payment; the rest goes
-   * back. The customer's cancel and support's cancel both end here.
+   * Cancels with `fee` kept out of what was paid for the order. With a fee, someone on a Light
+   * plan gets the rest as Light Credit; otherwise card money is refunded to the card. The
+   * customer's cancel and support's cancel both end here.
    */
   @Transactional()
   async cancelWithFee(
@@ -258,11 +259,16 @@ export class OrdersService {
     input: { reason: string | null; fee: number; label: string },
   ): Promise<void> {
     const paid = order.paymentStatus === 'SUCCESS';
+    let onPlan = false;
+    if (input.fee > 0 && this.credit) {
+      onPlan = (await this.credit.balance(order.userId)) !== null;
+    }
     const split = splitCancellation({
       fee: input.fee,
       total: order.total,
       creditUsed: order.creditUsed,
       cardPaid: paid,
+      onPlan,
     });
     let paymentStatus: PaymentStatus = order.paymentStatus;
     let refundAmount: number | null = null;
@@ -271,7 +277,9 @@ export class OrdersService {
       refundAmount = split.refund;
     }
     let creditReturned: number | null = null;
-    if (order.creditUsed > 0) creditReturned = split.creditReturned;
+    if (order.creditUsed > 0 || split.cardToCredit > 0) {
+      creditReturned = split.creditReturned;
+    }
 
     await this.lifecycle.transition(order, 'CANCELLED', input.label, {
       cancelReason: input.reason,
@@ -285,6 +293,13 @@ export class OrdersService {
         order.userId,
         order.id,
         split.feeFromCredit,
+      );
+    }
+    if (split.cardToCredit > 0) {
+      await this.requireCredit().returnToCredit(
+        order.userId,
+        { id: order.id, code: order.code },
+        split.cardToCredit,
       );
     }
     if (split.refund > 0) {
