@@ -34,6 +34,8 @@ export interface InvoiceJob {
 }
 
 const INVOICE_TAG = 'invoice:';
+const MISSING_LOOKBACK_MS = 6 * 60 * 60 * 1000;
+const MISSING_GRACE_MS = 2 * 60 * 1000;
 
 /**
  * Invoices and payment emails. A successful payment queues an `invoices` job 20 s later; the
@@ -109,10 +111,9 @@ export class InvoicesService {
    */
   async issueAndSend(reference: string): Promise<void> {
     const payment = await this.payments.findOneBy({ reference });
-    if (payment?.status !== 'SUCCESS') {
-      this.logger.warn(
-        `No invoice for ${reference}: it is not a successful payment`,
-      );
+    // Money was taken once `paidAt` is set, even if the payment was refunded since.
+    if (!payment?.paidAt) {
+      this.logger.warn(`No invoice for ${reference}: it was never paid`);
       return;
     }
     const invoice =
@@ -143,6 +144,40 @@ export class InvoicesService {
     });
     if (!queued)
       throw new Error(`Could not queue invoice ${invoice.invoiceNumber}`);
+  }
+
+  /**
+   * The safety net: every payment that took money must end up with an invoice, even when the queue
+   * was down, the server restarted or the job was lost. Looks back 6 hours (older gaps are not
+   * emailed out of the blue) and skips the last 2 minutes, which the normal queue is still handling.
+   * Returns how many payments it fixed.
+   */
+  async issueMissing(now = new Date()): Promise<number> {
+    const from = new Date(now.getTime() - MISSING_LOOKBACK_MS);
+    const until = new Date(now.getTime() - MISSING_GRACE_MS);
+    const unbilled = await this.payments
+      .createQueryBuilder('p')
+      .leftJoin(Invoice, 'i', 'i.paymentId = p.id')
+      .where('i.id IS NULL')
+      .andWhere('p.paidAt IS NOT NULL')
+      .andWhere('p.paidAt BETWEEN :from AND :until', { from, until })
+      .orderBy('p.paidAt', 'ASC')
+      .limit(50)
+      .getMany();
+
+    let fixed = 0;
+    for (const payment of unbilled) {
+      try {
+        await this.issueAndSend(payment.reference);
+        fixed += 1;
+      } catch (error) {
+        this.logger.error(
+          `Could not invoice ${payment.reference}: ${(error as Error).message}`,
+        );
+      }
+    }
+    if (fixed > 0) this.logger.warn(`Issued ${fixed} missing invoice(s)`);
+    return fixed;
   }
 
   @OnEvent(EVENTS.emailSent)
