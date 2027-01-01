@@ -71,19 +71,19 @@ suite('pricing config (e2e, real database)', () => {
 
   const LAUNCH_PRICES = {
     currency: 'NGN',
-    maxDrops: 10,
-    cancellationFee: 300,
+    maxDrops: 5,
+    cancellationFee: 1000,
     standard: {
       deliveryType: 'STANDARD',
-      firstDropPrice: 1500,
+      firstDropPrice: 2000,
       additionalDropIncrement: 300,
-      etaPromise: 'Within 3 hours',
+      etaPromise: null,
     },
     express: {
       deliveryType: 'EXPRESS',
-      firstDropPrice: 2500,
-      additionalDropIncrement: 350,
-      etaPromise: 'Within 60 minutes',
+      firstDropPrice: 3500,
+      additionalDropIncrement: 500,
+      etaPromise: null,
     },
   };
 
@@ -121,7 +121,7 @@ suite('pricing config (e2e, real database)', () => {
       deliveryType: 'STANDARD',
       firstDropPrice: 1400,
       additionalDropIncrement: 280,
-      etaPromise: 'Within 3 hours',
+      etaPromise: null,
     });
     expect(response.body.express).toEqual(LAUNCH_PRICES.express);
   });

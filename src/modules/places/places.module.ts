@@ -4,7 +4,10 @@ import type { Env } from '../../config/env';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppConfigModule } from '../app-config/app-config.module';
 import { DistanceService } from './distance/distance.port';
-import { StraightLineDistanceService } from './distance/straight-line.adapter';
+import { NoRoutingProvider } from './routing/no-routing.adapter';
+import { OpenRouteServiceProvider } from './routing/ors.adapter';
+import { RoadRoutingService } from './routing/road-routing.service';
+import { RoutingProvider } from './routing/routing.port';
 import { GeocodingProvider } from './geocoding/geocoding.port';
 import { FallbackGeocoder } from './geocoding/fallback.adapter';
 import { MapTilerGeocoder } from './geocoding/maptiler.adapter';
@@ -17,8 +20,8 @@ import { PlacesRateLimitGuard } from './places.rate-limit';
 import { PlacesService } from './places.service';
 
 /**
- * Owns /places/autocomplete and /places/reverse (proxies MapTiler, Uyo only) and exports
- * `DistanceService` for orders.
+ * Owns /places/autocomplete, /places/reverse and /places/route (road routes), and exports
+ * `DistanceService` (real driving distance) for orders.
  */
 @Module({
   imports: [AppConfigModule, TypeOrmModule.forFeature([Landmark])],
@@ -42,7 +45,25 @@ import { PlacesService } from './places.service';
         return new StaticGeocoder();
       },
     },
-    { provide: DistanceService, useClass: StraightLineDistanceService },
+    {
+      provide: RoutingProvider,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>) => {
+        const key = config.get('ORS_API_KEY', { infer: true });
+        if (key) {
+          return new OpenRouteServiceProvider(
+            key,
+            config.get('ORS_URL', { infer: true }),
+          );
+        }
+        new Logger(PlacesModule.name).warn(
+          'ORS_API_KEY is not set: routes are straight-line estimates, not real roads.',
+        );
+        return new NoRoutingProvider();
+      },
+    },
+    RoadRoutingService,
+    { provide: DistanceService, useExisting: RoadRoutingService },
     LandmarksService,
     PlacesService,
     PlacesRateLimitGuard,

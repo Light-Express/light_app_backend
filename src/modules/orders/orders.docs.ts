@@ -122,9 +122,10 @@ export const ApiCancelOrder = () =>
     ApiOperation({
       summary: 'Cancel an order',
       description: [
-        'Free until a rider is assigned; then the cancellation fee, taken from Light Credit first',
-        'and then from the card refund. Refused once the package is picked up. Cancelling an',
-        'already cancelled order returns it unchanged.',
+        'Free until a rider is assigned; then the cancellation fee is kept out of what was paid.',
+        'With a fee, a customer on a Light plan gets the rest as Light Credit (`creditReturned`);',
+        'otherwise the card part is refunded (`refund`). Refused once the package is picked up.',
+        'Cancelling an already cancelled order returns it unchanged.',
       ].join(' '),
     }),
     ApiOkResponse({ type: OrderDto }),

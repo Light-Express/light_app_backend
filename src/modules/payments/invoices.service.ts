@@ -3,7 +3,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { Queue } from 'bullmq';
-import { Repository } from 'typeorm';
+import { Brackets, Repository } from 'typeorm';
 import { isUniqueViolation } from '../../common/errors/postgres';
 import { addJob } from '../../common/queues/add-job';
 import { QUEUES } from '../../common/queues/queues';
@@ -34,6 +34,13 @@ export interface InvoiceJob {
 }
 
 const INVOICE_TAG = 'invoice:';
+
+/** A payment younger than this is left to its own delayed job. */
+const SAFETY_NET_GRACE_MS = 5 * 60 * 1000;
+/** An invoice email still not sent after this is queued again (retries take under 10 min). */
+const STUCK_EMAIL_MS = 30 * 60 * 1000;
+/** Payments handled per run, so a backlog can't flood the queues. */
+const SAFETY_NET_BATCH = 100;
 
 /**
  * Invoices and payment emails. A successful payment queues an `invoices` job 20 s later; the
@@ -143,6 +150,57 @@ export class InvoicesService {
     });
     if (!queued)
       throw new Error(`Could not queue invoice ${invoice.invoiceNumber}`);
+  }
+
+  /**
+   * The safety net (every 10 minutes): queues the invoice again for successful payments made
+   * since `since` that have no invoice, or whose invoice email is still unsent after 30 minutes
+   * (a crash or a Redis outage lost the job). Returns how many it queued.
+   */
+  async queueMissing(since: Date, now = new Date()): Promise<number> {
+    const rows = (await this.payments
+      .createQueryBuilder('payment')
+      .leftJoin(Invoice, 'invoice', 'invoice.payment_id = payment.id')
+      .select('payment.reference', 'reference')
+      .where('payment.status = :status', { status: 'SUCCESS' })
+      .andWhere('payment.paid_at >= :since', { since })
+      .andWhere('payment.paid_at <= :settled', {
+        settled: new Date(now.getTime() - SAFETY_NET_GRACE_MS),
+      })
+      .andWhere(
+        new Brackets((missing) => {
+          missing
+            .where('invoice.id IS NULL')
+            .orWhere(
+              "invoice.email_status = 'QUEUED' AND invoice.issued_at <= :stuck",
+              { stuck: new Date(now.getTime() - STUCK_EMAIL_MS) },
+            );
+        }),
+      )
+      .orderBy('payment.paid_at', 'ASC')
+      .limit(SAFETY_NET_BATCH)
+      .getRawMany()) as { reference: string }[];
+
+    let queued = 0;
+    for (const { reference } of rows) {
+      try {
+        // Its own id per run: the original job may still sit in Redis as failed under
+        // `invoice-<reference>`, and re-adding that id would do nothing. Running twice is safe.
+        await addJob(
+          this.queue,
+          ISSUE_INVOICE_JOB,
+          { reference },
+          { jobId: `invoice-${reference}-net-${now.getTime()}` },
+        );
+        queued += 1;
+      } catch (error) {
+        this.logger.error(
+          `Safety net could not queue the invoice for ${reference}: ${(error as Error).message}`,
+        );
+      }
+    }
+    if (queued > 0) this.logger.warn(`Safety net queued ${queued} invoice(s)`);
+    return queued;
   }
 
   @OnEvent(EVENTS.emailSent)
