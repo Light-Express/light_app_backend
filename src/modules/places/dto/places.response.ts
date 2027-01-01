@@ -47,3 +47,24 @@ export class ReverseResponseDto {
   @ApiProperty({ type: PlaceDto })
   place: PlaceDto;
 }
+
+export class RouteResponseDto {
+  @ApiProperty({ type: Number, example: 4.2, description: 'Total driving km' })
+  distanceKm: number;
+
+  @ApiProperty({ type: Number, isArray: true, example: [2.1, 2.1] })
+  legsKm: number[];
+
+  @ApiProperty({
+    type: 'array',
+    items: {
+      type: 'object',
+      properties: { lat: { type: 'number' }, lng: { type: 'number' } },
+    },
+    description: 'Points to draw along the roads',
+  })
+  geometry: Array<{ lat: number; lng: number }>;
+
+  @ApiProperty({ enum: ['road', 'estimate'], example: 'road' })
+  source: 'road' | 'estimate';
+}

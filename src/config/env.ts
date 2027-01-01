@@ -105,6 +105,11 @@ const envSchema = z
     // Free fallback geocoder, asked when MapTiler finds nothing. Set to '' to turn it off.
     PHOTON_URL: z.string().default('https://photon.komoot.io'),
 
+    // Road routes and driving distances (openrouteservice.org, free key). Without a key, routes are
+    // straight-line estimates.
+    ORS_API_KEY: z.string().default(''),
+    ORS_URL: z.string().default('https://api.openrouteservice.org'),
+
     // Paystack. Without a secret key, a fake Paystack approves every payment (development and tests).
     PAYSTACK_SECRET_KEY: z.string().default(''),
     PAYSTACK_PUBLIC_KEY: z.string().default(''),
