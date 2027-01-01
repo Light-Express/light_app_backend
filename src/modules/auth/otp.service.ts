@@ -92,7 +92,10 @@ export class OtpService {
     );
 
     if (result.status === 'sent' && userId) {
-      await this.email.queue(email, otpEmail(code, purpose));
+      await this.email.queue(
+        email,
+        otpEmail(code, purpose, this.email.supportEmail),
+      );
       if (this.config.get('DEV_EXPOSE_OTP', { infer: true }))
         recordDevOtp(code);
     }

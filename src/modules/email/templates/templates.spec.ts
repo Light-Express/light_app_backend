@@ -18,6 +18,7 @@ const invoice: InvoiceEmailView = {
   ],
   total: 1800,
   paidWith: 'Card via Paystack',
+  supportEmail: 'help@example.com',
 };
 
 describe('invoiceEmail', () => {
@@ -96,6 +97,7 @@ describe('paymentStatusEmail', () => {
     purposeLabel: 'Delivery',
     orderCode: 'LX-10254',
     at: new Date('2026-12-31T20:16:40Z'),
+    supportEmail: 'help@example.com',
   };
 
   it('explains a failed payment with the reference', () => {
@@ -116,5 +118,17 @@ describe('paymentStatusEmail', () => {
     expect(email.subject).toBe('Your payment was reversed');
     expect(email.html).toContain(BRAND.warning);
     expect(email.text).toContain('going back to your card');
+  });
+
+  it('points to the support address instead of asking for a reply', () => {
+    for (const status of ['FAILED', 'REVERSED'] as const) {
+      const email = paymentStatusEmail({ ...view, status });
+      expect(email.text).toContain('email help@example.com with the reference');
+      expect(email.html).toContain('mailto:help@example.com');
+      expect(`${email.html} ${email.text}`).not.toMatch(/reply/i);
+    }
+    const bill = invoiceEmail(invoice);
+    expect(bill.text).toContain('Email our support team at help@example.com.');
+    expect(`${bill.html} ${bill.text}`).not.toMatch(/reply/i);
   });
 });
