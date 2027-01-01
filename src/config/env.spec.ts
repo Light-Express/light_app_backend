@@ -3,6 +3,8 @@ import { swaggerEnabled, validateEnv } from './env';
 const base = {
   DATABASE_URL: 'postgresql://user:pass@localhost:5432/light_express',
   REDIS_URL: 'redis://localhost:6379',
+  PAYSTACK_SECRET_KEY: 'sk_test_x',
+  PAYSTACK_PUBLIC_KEY: 'pk_test_x',
 };
 
 describe('validateEnv', () => {
@@ -22,6 +24,17 @@ describe('validateEnv', () => {
     ).toBe(true);
     expect(() => validateEnv({ ...base, SAVE_CARDS_ENABLED: 'yes' })).toThrow(
       /SAVE_CARDS_ENABLED/,
+    );
+  });
+
+  it('reads INVOICES_SINCE as a date, empty meaning off', () => {
+    expect(validateEnv(base).INVOICES_SINCE).toBeNull();
+    expect(
+      validateEnv({ ...base, INVOICES_SINCE: '2027-01-15T00:00:00Z' })
+        .INVOICES_SINCE,
+    ).toEqual(new Date('2027-01-15T00:00:00Z'));
+    expect(() => validateEnv({ ...base, INVOICES_SINCE: 'next week' })).toThrow(
+      /INVOICES_SINCE/,
     );
   });
 
@@ -64,9 +77,28 @@ describe('validateEnv', () => {
     );
   });
 
+  it('requires both Paystack keys everywhere except tests', () => {
+    const withoutPaystack = {
+      DATABASE_URL: base.DATABASE_URL,
+      REDIS_URL: base.REDIS_URL,
+    };
+    expect(() => validateEnv(withoutPaystack)).toThrow(/PAYSTACK_SECRET_KEY/);
+    expect(() =>
+      validateEnv({ ...withoutPaystack, PAYSTACK_SECRET_KEY: 'sk_test_x' }),
+    ).toThrow(/PAYSTACK_SECRET_KEY/);
+    expect(
+      validateEnv({ ...withoutPaystack, NODE_ENV: 'test' }).PAYSTACK_SECRET_KEY,
+    ).toBe('');
+  });
+
   it('refuses unsafe production settings', () => {
-    expect(() => validateEnv({ ...base, NODE_ENV: 'production' })).toThrow(
-      /DATABASE_URL[\s\S]*JWT_SECRET[\s\S]*DATA_ENCRYPTION_KEY[\s\S]*ZEPTO_API_KEY[\s\S]*UPSTASH_REDIS_REST_URL[\s\S]*MAPTILER_API_KEY[\s\S]*PAYSTACK_SECRET_KEY/,
+    const bare = {
+      DATABASE_URL: base.DATABASE_URL,
+      REDIS_URL: base.REDIS_URL,
+      NODE_ENV: 'production',
+    };
+    expect(() => validateEnv(bare)).toThrow(
+      /PAYSTACK_SECRET_KEY[\s\S]*DATABASE_URL[\s\S]*JWT_SECRET[\s\S]*DATA_ENCRYPTION_KEY[\s\S]*ZEPTO_API_KEY[\s\S]*UPSTASH_REDIS_REST_URL[\s\S]*MAPTILER_API_KEY/,
     );
   });
 

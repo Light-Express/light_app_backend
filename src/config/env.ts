@@ -127,6 +127,15 @@ const envSchema = z
       .enum(['true', 'false'])
       .default('false')
       .transform((value) => value === 'true'),
+
+    // The invoice safety net only looks at payments made from this moment (ISO 8601, e.g.
+    // 2027-01-15T00:00:00Z), so payments from before invoices existed (and old test payments)
+    // are never invoiced. Empty turns the safety net off.
+    INVOICES_SINCE: z.iso
+      .datetime({ offset: true })
+      .or(z.literal(''))
+      .default('')
+      .transform((value) => (value ? new Date(value) : null)),
   })
   .superRefine((env, context) => {
     if (env.ZEPTO_API_KEY && !env.ZEPTO_NO_REPLY_EMAIL_FROM) {
@@ -135,6 +144,19 @@ const envSchema = z
         path: ['ZEPTO_NO_REPLY_EMAIL_FROM'],
         message:
           'ZEPTO_NO_REPLY_EMAIL_FROM is required with ZEPTO_API_KEY (the From address)',
+      });
+    }
+    // Required everywhere but tests: without a key a fake Paystack would approve every payment.
+    // Development and staging use Paystack's test keys (sk_test_… / pk_test_…).
+    if (
+      env.NODE_ENV !== 'test' &&
+      (!env.PAYSTACK_SECRET_KEY || !env.PAYSTACK_PUBLIC_KEY)
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['PAYSTACK_SECRET_KEY'],
+        message:
+          'PAYSTACK_SECRET_KEY and PAYSTACK_PUBLIC_KEY are required (use the sk_test_/pk_test_ keys outside production; only NODE_ENV=test may run without them)',
       });
     }
     if (env.NODE_ENV !== 'production') return;
@@ -181,14 +203,6 @@ const envSchema = z
         code: 'custom',
         path: ['MAPTILER_API_KEY'],
         message: 'MAPTILER_API_KEY is required in production (address search)',
-      });
-    }
-    if (!env.PAYSTACK_SECRET_KEY || !env.PAYSTACK_PUBLIC_KEY) {
-      context.addIssue({
-        code: 'custom',
-        path: ['PAYSTACK_SECRET_KEY'],
-        message:
-          'PAYSTACK_SECRET_KEY and PAYSTACK_PUBLIC_KEY are required in production',
       });
     }
   });

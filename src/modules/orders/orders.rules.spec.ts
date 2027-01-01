@@ -106,14 +106,61 @@ describe('order rules', () => {
     });
 
     it.each([
-      // fee, total, creditUsed, cardPaid → feeFromCredit, creditReturned, refund
-      ['free, card only', 0, 2100, 0, true, 0, 0, 2100],
-      ['fee, card only', 300, 2100, 0, true, 0, 0, 1800],
-      ['fee, credit only', 300, 2100, 2100, true, 300, 1800, 0],
-      ['fee, mixed', 300, 2100, 1000, true, 300, 700, 1100],
-      ['fee bigger than the credit', 300, 2100, 200, true, 200, 0, 1800],
-      ['free, mixed', 0, 2100, 1000, true, 0, 1000, 1100],
-      ['card not paid yet', 0, 2100, 1000, false, 0, 1000, 0],
+      // fee, total, creditUsed, cardPaid, onPlan → feeFromCredit, cardToCredit, creditReturned, refund
+      ['free, card only', 0, 2600, 0, true, false, 0, 0, 0, 2600],
+      ['free, card only, on a plan', 0, 2600, 0, true, true, 0, 0, 0, 2600],
+      ['free, mixed', 0, 2600, 1000, true, true, 0, 0, 1000, 1600],
+      ['fee, card only, no plan', 1000, 2600, 0, true, false, 0, 0, 0, 1600],
+      [
+        'fee, card only, on a plan',
+        1000,
+        2600,
+        0,
+        true,
+        true,
+        0,
+        1600,
+        1600,
+        0,
+      ],
+      ['fee, credit only', 1000, 2600, 2600, true, true, 1000, 0, 1600, 0],
+      [
+        'fee, mixed, on a plan',
+        1000,
+        2600,
+        1500,
+        true,
+        true,
+        1000,
+        1100,
+        1600,
+        0,
+      ],
+      [
+        'fee bigger than the credit',
+        1000,
+        2600,
+        200,
+        true,
+        true,
+        200,
+        1600,
+        1600,
+        0,
+      ],
+      [
+        'fee, mixed, plan lapsed',
+        1000,
+        2600,
+        1500,
+        true,
+        false,
+        1000,
+        0,
+        500,
+        1100,
+      ],
+      ['card not paid yet', 0, 2600, 1000, false, true, 0, 0, 1000, 0],
     ])(
       '%s',
       (
@@ -122,13 +169,15 @@ describe('order rules', () => {
         total,
         creditUsed,
         cardPaid,
+        onPlan,
         feeFromCredit,
+        cardToCredit,
         creditReturned,
         refund,
       ) => {
-        expect(splitCancellation({ fee, total, creditUsed, cardPaid })).toEqual(
-          { feeFromCredit, creditReturned, refund },
-        );
+        expect(
+          splitCancellation({ fee, total, creditUsed, cardPaid, onPlan }),
+        ).toEqual({ feeFromCredit, cardToCredit, creditReturned, refund });
       },
     );
   });

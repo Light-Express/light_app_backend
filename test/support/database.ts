@@ -37,6 +37,9 @@ export async function migrateTestDatabase(testUrl: string): Promise<void> {
     import('../../src/database/migrations/1797774092230-CreatePayments.js'),
     import('../../src/database/migrations/1797927740926-AddDeliveryProgress.js'),
     import('../../src/database/migrations/1797927740927-CreateRiders.js'),
+    import('../../src/database/migrations/1797990000000-SeedPricingRates.js'),
+    import('../../src/database/migrations/1798000000000-CreateLandmarks.js'),
+    import('../../src/database/migrations/1798000000001-AddMoreLandmarks.js'),
     import('../../src/database/migrations/1798750158874-AddInvoicesAndPaymentPurpose.js'),
   ]);
 

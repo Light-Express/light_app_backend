@@ -22,10 +22,10 @@ with a `reason`, not an error).
 ## Pricing rule (confirmed by the product owner)
 
 The nearest drop costs `firstDropPrice` **once**. Every additional drop costs only `additionalDropIncrement`.
-`total = Σ price_k − discount`. Standard 3 drops = 1500 + 300 + 300 = **2100**. Express 3 drops = 2500 + 350 + 350 = **3200**.
+`total = Σ price_k − discount`. Standard 3 drops = 2000 + 300 + 300 = **2600**. Express 3 drops = 3500 + 500 + 500 = **4500**.
 
-Seed `pricing_settings` (single row): maxDrops **10**, cancellationFee **300**, standard `{1500, 300, "Within 3 hours"}`,
-express `{2500, 350, "Within 60 minutes"}`.
+Seed `pricing_settings` (single row): maxDrops **5**, cancellationFee **1000**, standard `{2000, 300, null}`,
+express `{3500, 500, null}` (set by `SeedPricingRates`; a null ETA promise means the app shows none).
 
 **Plan rates apply to Standard only; Express is never discounted.** When the caller has a live subscription (call
 `SubscriptionsService.liveSubscription(userId)`; until module 07 exists return `null`), return `standard.firstDropPrice =

@@ -84,33 +84,47 @@ export function cancelPolicy(
 export interface CancellationSplit {
   /** Kept from the Light Credit hold. */
   feeFromCredit: number;
-  /** Credit given back. */
+  /** What was paid by card, less its share of the fee, added to Light Credit instead of refunded. */
+  cardToCredit: number;
+  /** Credit given back: the rest of the hold plus `cardToCredit`. */
   creditReturned: number;
-  /** Refunded to the card; 0 when nothing was paid by card. */
+  /** Refunded to the card; 0 when nothing was paid by card or it went to credit. */
   refund: number;
 }
 
 /**
- * The fee is taken from Light Credit first, then from the card payment. Credit goes back to
- * credit, never to a bank; only what was actually paid by card is refunded.
+ * The fee is kept out of what was paid for the order (the credit hold first, then the card
+ * payment), never out of the rest of the balance. A fee cancellation by someone on a Light plan
+ * puts everything left into their Light Credit; otherwise the card part is refunded to the card
+ * and credit goes back to credit, never to a bank.
  */
 export function splitCancellation(input: {
   fee: number;
   total: number;
   creditUsed: number;
   cardPaid: boolean;
+  onPlan: boolean;
 }): CancellationSplit {
   const feeFromCredit = Math.min(input.fee, input.creditUsed);
   const feeFromCard = input.fee - feeFromCredit;
-  const cardPortion = input.total - input.creditUsed;
-  const refund =
-    input.cardPaid && cardPortion > 0
-      ? Math.max(0, cardPortion - feeFromCard)
-      : 0;
+  const holdLeft = input.creditUsed - feeFromCredit;
+  let cardLeft = 0;
+  if (input.cardPaid) {
+    cardLeft = Math.max(0, input.total - input.creditUsed - feeFromCard);
+  }
+  if (input.fee > 0 && input.onPlan) {
+    return {
+      feeFromCredit,
+      cardToCredit: cardLeft,
+      creditReturned: holdLeft + cardLeft,
+      refund: 0,
+    };
+  }
   return {
     feeFromCredit,
-    creditReturned: input.creditUsed - feeFromCredit,
-    refund,
+    cardToCredit: 0,
+    creditReturned: holdLeft,
+    refund: cardLeft,
   };
 }
 
