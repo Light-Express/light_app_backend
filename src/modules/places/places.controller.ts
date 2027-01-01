@@ -1,15 +1,28 @@
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { AutocompleteQueryDto, ReverseQueryDto } from './dto/places.dto';
-import { ApiAutocomplete, ApiLandmarks, ApiReverse } from './places.docs';
+import {
+  AutocompleteQueryDto,
+  ReverseQueryDto,
+  RouteBodyDto,
+} from './dto/places.dto';
+import {
+  ApiAutocomplete,
+  ApiLandmarks,
+  ApiReverse,
+  ApiRoute,
+} from './places.docs';
 import { PlacesRateLimitGuard } from './places.rate-limit';
 import { PlacesService } from './places.service';
+import { RoadRoutingService } from './routing/road-routing.service';
 
 @ApiTags('places')
 @UseGuards(PlacesRateLimitGuard)
 @Controller('places')
 export class PlacesController {
-  constructor(private readonly places: PlacesService) {}
+  constructor(
+    private readonly places: PlacesService,
+    private readonly routing: RoadRoutingService,
+  ) {}
 
   @Get('autocomplete')
   @ApiAutocomplete()
@@ -23,6 +36,12 @@ export class PlacesController {
   @ApiLandmarks()
   async landmarks() {
     return { landmarks: await this.places.listLandmarks() };
+  }
+
+  @Post('route')
+  @ApiRoute()
+  route(@Body() body: RouteBodyDto) {
+    return this.routing.route(body.points);
   }
 
   @Get('reverse')

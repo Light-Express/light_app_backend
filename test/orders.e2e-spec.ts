@@ -65,6 +65,7 @@ const credit = {
   balances: new Map<string, number>(),
   holds: new Map<string, number>(),
   releases: [] as { orderId: string; fee: number }[],
+  returns: [] as { orderId: string; amount: number }[],
 };
 const fakeCredit: CreditAccount = {
   balance: (userId) => Promise.resolve(credit.balances.get(userId) ?? null),
@@ -75,6 +76,10 @@ const fakeCredit: CreditAccount = {
   },
   release: (_userId, orderId, fee) => {
     credit.releases.push({ orderId, fee });
+    return Promise.resolve();
+  },
+  returnToCredit: (_userId, order, amount) => {
+    credit.returns.push({ orderId: order.id, amount });
     return Promise.resolve();
   },
 };
@@ -269,9 +274,9 @@ suite('orders (e2e, real database)', () => {
       );
       expect(response.body).toMatchObject({
         deliveryType: 'STANDARD',
-        subtotal: 2100,
+        subtotal: 2600,
         discount: 0,
-        total: 2100,
+        total: 2600,
         currency: 'NGN',
         etaMinutes: 150,
       });
@@ -282,7 +287,7 @@ suite('orders (e2e, real database)', () => {
           stop.price,
         ]),
       ).toEqual([
-        ['d3', 1500],
+        ['d3', 2000],
         ['d1', 300],
         ['d2', 300],
       ]);
@@ -299,16 +304,16 @@ suite('orders (e2e, real database)', () => {
         quoteBody({ promoCode: 'light10' }),
       );
       expect(good.body).toMatchObject({
-        subtotal: 2100,
-        discount: 210,
-        total: 1890,
+        subtotal: 2600,
+        discount: 260,
+        total: 2340,
       });
       const bad = await post(
         token,
         '/orders/quote',
         quoteBody({ promoCode: 'NOPE' }),
       );
-      expect(bad.body).toMatchObject({ discount: 0, total: 2100 });
+      expect(bad.body).toMatchObject({ discount: 0, total: 2600 });
     });
 
     it('prices Express', async () => {
@@ -318,7 +323,7 @@ suite('orders (e2e, real database)', () => {
         '/orders/quote',
         quoteBody({ deliveryType: 'EXPRESS' }),
       ).expect(200);
-      expect(response.body).toMatchObject({ total: 3200, etaMinutes: 45 });
+      expect(response.body).toMatchObject({ total: 4500, etaMinutes: 45 });
     });
 
     it('refuses trips it cannot price', async () => {
@@ -373,14 +378,14 @@ suite('orders (e2e, real database)', () => {
       );
 
       expect(created.payment).toMatchObject({
-        amount: 1890,
+        amount: 2340,
         publicKey: 'pk_test_fake',
       });
       expect(created.credit).toBeUndefined();
       expect(payments.started.at(-1)).toMatchObject({
         userId: user.id,
         orderId: created.order.id,
-        amount: 1890,
+        amount: 2340,
         saveCard: true,
       });
 
@@ -405,7 +410,7 @@ suite('orders (e2e, real database)', () => {
         status: 'PENDING_PAYMENT',
         paymentStatus: 'INITIATED',
         paymentMethod: 'Paystack',
-        discount: 210,
+        discount: 260,
       });
       expect(order.trackingToken.length).toBeGreaterThan(20);
       expect(order.stops.map((stop) => [stop.type, stop.sequence])).toEqual([
@@ -435,9 +440,9 @@ suite('orders (e2e, real database)', () => {
         `SELECT discount FROM promo_redemptions WHERE order_id = $1`,
         [created.order.id],
       )) as { discount: number }[];
-      expect(redemption.discount).toBe(210);
+      expect(redemption.discount).toBe(260);
 
-      await paid(user.id, created.order.id, 1890);
+      await paid(user.id, created.order.id, 2340);
       const active = await waitForStatus(
         user.token,
         created.order.id,
@@ -449,7 +454,7 @@ suite('orders (e2e, real database)', () => {
       );
 
       // A repeated webhook changes nothing.
-      await paid(user.id, created.order.id, 1890);
+      await paid(user.id, created.order.id, 2340);
       const again = await get(user.token, `/orders/${created.order.id}`).expect(
         200,
       );
@@ -612,19 +617,19 @@ suite('orders (e2e, real database)', () => {
       credit.balances.set(covered.id, 5000);
       const full = await placeOrder(covered.token, { type: 'CREDIT' });
       expect(full.payment).toBeNull();
-      expect(full.credit).toEqual({ applied: 2100, remainder: 0 });
+      expect(full.credit).toEqual({ applied: 2600, remainder: 0 });
       expect(full.order).toMatchObject({
         status: 'SEARCHING_RIDER',
         paymentStatus: 'SUCCESS',
         paymentMethod: 'Light Credit',
-        creditUsed: 2100,
+        creditUsed: 2600,
       });
 
       const partly = await signedIn();
       credit.balances.set(partly.id, 1000);
       const mixed = await placeOrder(partly.token, { type: 'CREDIT' });
-      expect(mixed.credit).toEqual({ applied: 1000, remainder: 1100 });
-      expect(mixed.payment).toMatchObject({ amount: 1100 });
+      expect(mixed.credit).toEqual({ applied: 1000, remainder: 1600 });
+      expect(mixed.payment).toMatchObject({ amount: 1600 });
       expect(mixed.order).toMatchObject({
         status: 'PENDING_PAYMENT',
         paymentMethod: 'Light Credit + Paystack',
@@ -708,7 +713,7 @@ suite('orders (e2e, real database)', () => {
     it('refunds a paid card order in full before a rider is assigned', async () => {
       const user = await signedIn();
       const { order } = await placeOrder(user.token);
-      await paid(user.id, order.id, 2100);
+      await paid(user.id, order.id, 2600);
       await waitForStatus(user.token, order.id, 'SEARCHING_RIDER');
 
       const response = await post(user.token, `/orders/${order.id}/cancel`, {
@@ -718,13 +723,13 @@ suite('orders (e2e, real database)', () => {
         status: 'CANCELLED',
         cancelReason: 'Changed my mind',
         paymentStatus: 'REFUND_PENDING',
-        refund: { status: 'REFUND_PENDING', amount: 2100 },
+        refund: { status: 'REFUND_PENDING', amount: 2600 },
       });
       expect(response.body.closedAt).toBeDefined();
       expect(response.body.events.at(-1).label).toBe('Order cancelled');
       expect(payments.refunds).toContainEqual({
         orderId: order.id,
-        amount: 2100,
+        amount: 2600,
       });
 
       const again = await post(
@@ -737,7 +742,7 @@ suite('orders (e2e, real database)', () => {
       const refunded: PaymentRefundedEvent = {
         reference: 'LX_refund',
         orderId: order.id,
-        amount: 2100,
+        amount: 2600,
       };
       await emitter.emitAsync(EVENTS.paymentRefunded, refunded);
       const later = await waitForStatus(user.token, order.id, 'CANCELLED');
@@ -752,14 +757,14 @@ suite('orders (e2e, real database)', () => {
           (await get(user.token, `/orders/${order.id}`)).body,
         );
       }
-      expect(later.refund).toEqual({ status: 'REFUNDED', amount: 2100 });
+      expect(later.refund).toEqual({ status: 'REFUNDED', amount: 2600 });
     });
 
-    it('takes the fee from credit first once a rider is assigned', async () => {
+    it('keeps the fee from what was paid and puts the rest in Light Credit once a rider is assigned', async () => {
       const user = await signedIn();
       credit.balances.set(user.id, 1000);
       const { order } = await placeOrder(user.token, { type: 'CREDIT' });
-      await paid(user.id, order.id, 1100);
+      await paid(user.id, order.id, 1600);
       await waitForStatus(user.token, order.id, 'SEARCHING_RIDER');
       await setOrder(order.id, `status = 'RIDER_ASSIGNED', rider_id = $2`, [
         randomUUID(),
@@ -772,18 +777,49 @@ suite('orders (e2e, real database)', () => {
       ).expect(200);
       expect(response.body).toMatchObject({
         status: 'CANCELLED',
+        paymentStatus: 'SUCCESS',
         creditUsed: 1000,
-        creditReturned: 700,
-        refund: { status: 'REFUND_PENDING', amount: 1100 },
+        creditReturned: 1600,
       });
-      expect(credit.releases).toContainEqual({ orderId: order.id, fee: 300 });
+      expect(response.body.refund).toBeUndefined();
+      expect(credit.releases).toContainEqual({ orderId: order.id, fee: 1000 });
+      expect(credit.returns).toContainEqual({
+        orderId: order.id,
+        amount: 1600,
+      });
+      expect(payments.refunds.some((r) => r.orderId === order.id)).toBe(false);
       expect(
         sent.notifications.find(
           (n) => n.userId === user.id && n.message.title === 'Order cancelled',
         )?.message.body,
-      ).toMatch(
-        /₦700 returned to your Light Credit\. ₦1,100 refund started\.$/,
-      );
+      ).toMatch(/cancelled\. ₦1,600 returned to your Light Credit\.$/);
+    });
+
+    it('keeps the fee and refunds the rest to the card without a Light plan', async () => {
+      const user = await signedIn();
+      const { order } = await placeOrder(user.token);
+      await paid(user.id, order.id, 2600);
+      await waitForStatus(user.token, order.id, 'SEARCHING_RIDER');
+      await setOrder(order.id, `status = 'RIDER_ASSIGNED', rider_id = $2`, [
+        randomUUID(),
+      ]);
+
+      const response = await post(
+        user.token,
+        `/orders/${order.id}/cancel`,
+        {},
+      ).expect(200);
+      expect(response.body).toMatchObject({
+        status: 'CANCELLED',
+        paymentStatus: 'REFUND_PENDING',
+        refund: { status: 'REFUND_PENDING', amount: 1600 },
+      });
+      expect(response.body.creditReturned ?? null).toBeNull();
+      expect(credit.returns.some((r) => r.orderId === order.id)).toBe(false);
+      expect(payments.refunds).toContainEqual({
+        orderId: order.id,
+        amount: 1600,
+      });
     });
 
     it('cancels an unpaid order for free and gives the promo back', async () => {
@@ -811,7 +847,7 @@ suite('orders (e2e, real database)', () => {
       expect(rows).toHaveLength(0);
 
       // Paid anyway (an open Paystack tab): the money goes back.
-      await paid(user.id, order.id, 1890);
+      await paid(user.id, order.id, 2340);
       for (let attempt = 0; attempt < 20; attempt += 1) {
         if (payments.refunds.some((refund) => refund.orderId === order.id))
           break;
@@ -819,7 +855,7 @@ suite('orders (e2e, real database)', () => {
       }
       expect(payments.refunds).toContainEqual({
         orderId: order.id,
-        amount: 1890,
+        amount: 2340,
       });
     });
 
@@ -937,7 +973,7 @@ suite('orders (e2e, real database)', () => {
   it('refuses to delete an account while a delivery is in progress', async () => {
     const user = await signedIn();
     const { order } = await placeOrder(user.token);
-    await paid(user.id, order.id, 2100);
+    await paid(user.id, order.id, 2600);
     await waitForStatus(user.token, order.id, 'SEARCHING_RIDER');
     const response = await http()
       .delete('/api/v1/me')

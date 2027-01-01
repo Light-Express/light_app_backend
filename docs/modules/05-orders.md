@@ -84,7 +84,7 @@ Order codes: `LX-` + a sequence starting at 10000 (Postgres sequence `order_code
 
 ## Quote rules (`POST /orders/quote`)
 
-1. 1..`maxDrops` (10) drops else **422 `NO_DROPOFFS`** / **`MAX_DROPS_EXCEEDED`**.
+1. 1..`maxDrops` (5) drops else **422 `NO_DROPOFFS`** / **`MAX_DROPS_EXCEEDED`**.
 2. Pickup and every drop inside the service area (circle, `AppSettingsService`) else **422 `OUT_OF_SERVICE_AREA`**
    ("We don't deliver here yet").
 3. A drop within 15 m of the pickup → **422 `DROP_SAME_AS_PICKUP`**.
@@ -131,13 +131,17 @@ everything else (`PENDING_PAYMENT`, `SEARCHING_RIDER`, `UNASSIGNED`, `RIDER_ASSI
 Per the policy table in the plan §5, else **409 `CANCEL_NOT_ALLOWED`** (message: "This order was picked up, so it can only be
 cancelled by support." for IN_TRANSIT; generic otherwise). In one transaction:
 - status → `CANCELLED` via `transition`, `cancelReason`, `closedAt`, event "Order cancelled".
-- Fee `f` = 0 or `cancellationFee`. Fee is taken **from credit first, then from the card portion**:
-  `feeFromCredit = min(f, creditUsed)`, `feeFromCard = f − feeFromCredit`.
-- Credit part: `CreditService.release(userId, orderId, feeFromCredit)`; `creditReturned = creditUsed − feeFromCredit`.
-  Credit never goes back to a bank.
-- Card part (paymentStatus `SUCCESS` and `total − creditUsed > 0`): `refund = max(0, (total − creditUsed) − feeFromCard)`;
-  `PaymentsService.refund(...)`; set `paymentStatus = REFUND_PENDING`, `refund = {status, amount}`; it becomes `REFUNDED` when
-  the Paystack refund webhook arrives.
+- Fee `f` = 0 or `cancellationFee`. The fee is kept **out of what was paid for the order** (the credit hold first, then the
+  card payment), never out of the rest of the Light Credit balance:
+  `feeFromCredit = min(f, creditUsed)`, `feeFromCard = f − feeFromCredit`,
+  `cardLeft = max(0, (total − creditUsed) − feeFromCard)` when the card payment succeeded, else 0.
+- Credit hold: `CreditAccount.release(userId, orderId, feeFromCredit)`. Credit never goes back to a bank.
+- **With a fee and a Light plan** (`CreditAccount.balance` is not null): nothing goes back to the card.
+  `CreditAccount.returnToCredit(userId, order, cardLeft)` adds the card part to Light Credit;
+  `creditReturned = (creditUsed − feeFromCredit) + cardLeft`; `paymentStatus` stays `SUCCESS`.
+- **Free cancellation, or no Light plan:** `creditReturned = creditUsed − feeFromCredit`; `refund = cardLeft` goes back to the
+  card via `PaymentsService.refund(...)`; set `paymentStatus = REFUND_PENDING`, `refund = {status, amount}`; it becomes
+  `REFUNDED` when the Paystack refund webhook arrives.
 - Never refund `PAY_ON_DELIVERY` (nothing was paid). Release the promo redemption if the order was never paid.
 - Notify the customer (copy in the app mock: "Order LX-… cancelled. ₦X refund started." / "returned to your Light Credit").
 - Idempotent: cancelling an already-cancelled order returns it unchanged (200).

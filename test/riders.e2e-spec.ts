@@ -48,6 +48,7 @@ const fakeCredit: CreditAccount = {
   balance: () => Promise.resolve(1_000_000),
   hold: () => Promise.resolve(),
   release: () => Promise.resolve(),
+  returnToCredit: () => Promise.resolve(),
 };
 
 @Global()

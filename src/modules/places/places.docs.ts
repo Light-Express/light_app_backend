@@ -5,6 +5,7 @@ import {
   AutocompleteResponseDto,
   LandmarksResponseDto,
   ReverseResponseDto,
+  RouteResponseDto,
 } from './dto/places.response';
 
 /** OpenAPI docs for `PlacesController`, one decorator per route. */
@@ -49,6 +50,21 @@ export const ApiReverse = () =>
         'Returns the coordinates sent. When no address is known (or the provider fails), the address is `Pinned location (lat, lng)`.',
     }),
     ApiOkResponse({ type: ReverseResponseDto }),
+    ApiErrors({
+      401: ['UNAUTHORIZED', 'TOKEN_EXPIRED'],
+      422: ['VALIDATION_ERROR'],
+      429: ['RATE_LIMITED'],
+    }),
+  );
+
+export const ApiRoute = () =>
+  applyDecorators(
+    ApiOperation({
+      summary: 'Road route through pickup and stops',
+      description:
+        'Returns the line to draw along real roads and the driving km of each leg. `source` is `estimate` (straight lines) when the routing engine could not answer, so the app can always draw something. Same distances the order prices use.',
+    }),
+    ApiOkResponse({ type: RouteResponseDto }),
     ApiErrors({
       401: ['UNAUTHORIZED', 'TOKEN_EXPIRED'],
       422: ['VALIDATION_ERROR'],
