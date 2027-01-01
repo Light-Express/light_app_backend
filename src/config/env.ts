@@ -70,7 +70,8 @@ const envSchema = z
     /** The From address on every email. Must be on the domain verified in ZeptoMail. */
     ZEPTO_NO_REPLY_EMAIL_FROM: z.email().or(z.literal('')).default(''),
     /** Where replies go (support). Optional. */
-    ZEPTO_INFO_FROM_EMAIL: z.email().or(z.literal('')).default(''),
+    // Where customers reach support: named in every email and used as its Reply-To.
+    SUPPORT_EMAIL: z.email(),
     MAIL_FROM_NAME: z.string().min(1).default('Light Express'),
 
     // TEMPORARY: return OTP codes in the `X-Dev-Otp` header (for the app to show) instead of needing email.

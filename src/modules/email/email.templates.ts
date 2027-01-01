@@ -55,7 +55,11 @@ const otpCopy: Record<OtpPurpose, OtpCopy> = {
 };
 
 /** A one-time code: big and spaced out on a pearl panel with a lime edge, easy to read and copy. */
-export function otpEmail(code: string, purpose: OtpPurpose): EmailContent {
+export function otpEmail(
+  code: string,
+  purpose: OtpPurpose,
+  supportEmail: string,
+): EmailContent {
   const copy = otpCopy[purpose];
   let body = `${heading(copy.subject)}
 ${paragraph(copy.intro)}
@@ -69,7 +73,7 @@ ${paragraph(copy.intro)}
   return {
     subject: copy.subject,
     text: copy.text(code),
-    html: brandedEmail({ preheader: copy.text(code), body }),
+    html: brandedEmail({ preheader: copy.text(code), body, supportEmail }),
   };
 }
 
@@ -80,6 +84,7 @@ function simpleEmail(input: {
   lines: string[];
   label?: { text: string; tone: PillTone };
   text: string;
+  supportEmail: string;
 }): EmailContent {
   let body = '';
   if (input.label) {
@@ -92,29 +97,35 @@ function simpleEmail(input: {
   return {
     subject: input.subject,
     text: input.text,
-    html: brandedEmail({ preheader: input.text, body }),
+    html: brandedEmail({
+      preheader: input.text,
+      body,
+      supportEmail: input.supportEmail,
+    }),
   };
 }
 
-export const welcomeEmail = (name: string) =>
+export const welcomeEmail = (name: string, supportEmail: string) =>
   simpleEmail({
     subject: 'Welcome to Light Express',
     title: `Welcome to Light Express, ${name}`,
     lines: [
       'Your account is ready. Open the app to book your first delivery.',
-      'Questions at any point? Reply to this email and our support team will help.',
+      `Questions at any point? Email our support team at ${supportEmail}.`,
     ],
     text: `Welcome to Light Express, ${name}.`,
+    supportEmail,
   });
 
-export const emailChangedEmail = (newEmail: string) =>
+export const emailChangedEmail = (newEmail: string, supportEmail: string) =>
   simpleEmail({
     subject: 'Your email was changed',
     title: 'Your email was changed',
     label: { text: 'SECURITY', tone: 'warning' },
     lines: [
       `The email on your Light Express account was changed to ${newEmail}.`,
-      "If this wasn't you, reply to this email straight away so we can secure your account.",
+      `If this wasn't you, email ${supportEmail} straight away so we can secure your account.`,
     ],
-    text: `The email on your Light Express account was changed to ${newEmail}. If this wasn't you, contact support.`,
+    text: `The email on your Light Express account was changed to ${newEmail}. If this wasn't you, email ${supportEmail} straight away.`,
+    supportEmail,
   });

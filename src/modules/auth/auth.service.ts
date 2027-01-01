@@ -70,7 +70,10 @@ export class AuthService {
     const userId = await this.otp.verify(input.email, 'VERIFY', input.code);
     await this.users.update(userId, { emailVerifiedAt: new Date() });
     const user = await this.users.getById(userId);
-    await this.email.queue(user.email, welcomeEmail(user.fullName));
+    await this.email.queue(
+      user.email,
+      welcomeEmail(user.fullName, this.email.supportEmail),
+    );
     return this.startSession(user, device);
   }
 
@@ -184,7 +187,10 @@ export class AuthService {
     if (!session) throw new UnauthorizedException('Please sign in again.');
     const before = await this.users.getById(actor.id);
     await this.users.changeEmail(actor.id, newEmail);
-    await this.email.queue(before.email, emailChangedEmail(newEmail));
+    await this.email.queue(
+      before.email,
+      emailChangedEmail(newEmail, this.email.supportEmail),
+    );
     const user = await this.users.getById(actor.id);
     return this.sessionResponse(user, session);
   }

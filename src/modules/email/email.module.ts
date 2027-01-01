@@ -25,7 +25,7 @@ import { ZeptoMailSender } from './sender/zeptomail.adapter';
           apiUrl: config.get('ZEPTOMAIL_API_URL', { infer: true }),
           fromAddress: config.get('ZEPTO_NO_REPLY_EMAIL_FROM', { infer: true }),
           fromName: config.get('MAIL_FROM_NAME', { infer: true }),
-          replyTo: config.get('ZEPTO_INFO_FROM_EMAIL', { infer: true }),
+          replyTo: config.get('SUPPORT_EMAIL', { infer: true }),
         });
       },
     },
