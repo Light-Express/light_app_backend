@@ -2,9 +2,12 @@ import { createHmac } from 'node:crypto';
 import {
   cardBrand,
   cardLabel,
+  invoiceNumber,
   isSettled,
   newReference,
   outcomeOf,
+  paidWithLabel,
+  PURPOSE_LABELS,
   signatureMatches,
   toKobo,
 } from './payments.rules';
@@ -139,5 +142,26 @@ describe('payment rules', () => {
       expect(tx.status).toBe('pending');
       expect(tx.authorization).toBeNull();
     });
+  });
+});
+
+describe('invoices', () => {
+  it('numbers invoices LX-INV-000001 from the sequence', () => {
+    expect(invoiceNumber(1)).toBe('LX-INV-000001');
+    expect(invoiceNumber(123)).toBe('LX-INV-000123');
+    expect(invoiceNumber(1234567)).toBe('LX-INV-1234567');
+  });
+
+  it("names how the customer paid from Paystack's channel", () => {
+    expect(paidWithLabel('card')).toBe('Card via Paystack');
+    expect(paidWithLabel('bank_transfer')).toBe('Bank transfer via Paystack');
+    expect(paidWithLabel('something_new')).toBe('Paystack');
+    expect(paidWithLabel(null)).toBe('Paystack');
+  });
+
+  it('labels every purpose', () => {
+    expect(PURPOSE_LABELS.DELIVERY).toBe('Delivery');
+    expect(PURPOSE_LABELS.FOOD_ORDER).toBe('Food order');
+    expect(PURPOSE_LABELS.TOP_UP).toBe('Credit top-up');
   });
 });
