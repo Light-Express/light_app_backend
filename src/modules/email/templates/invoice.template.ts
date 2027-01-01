@@ -22,6 +22,8 @@ export interface InvoiceEmailView {
   total: number;
   /** e.g. "Card via Paystack" */
   paidWith: string;
+  /** Named for questions; the From address is no-reply. */
+  supportEmail: string;
 }
 
 const signed = (amount: number) =>
@@ -108,7 +110,7 @@ ${lines}
   text.push(
     `  Total paid: ${formatNaira(view.total)}`,
     '',
-    'Questions? Reply to this email.',
+    `Questions? Email our support team at ${view.supportEmail}.`,
   );
 
   return {
@@ -116,6 +118,7 @@ ${lines}
     html: brandedEmail({
       preheader: `${formatNaira(view.total)} paid. Invoice ${view.invoiceNumber}.`,
       body,
+      supportEmail: view.supportEmail,
     }),
     text: text.join('\n'),
   };

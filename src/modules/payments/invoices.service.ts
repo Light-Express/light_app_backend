@@ -99,6 +99,7 @@ export class InvoicesService {
         purposeLabel: PURPOSE_LABELS[payment.kind],
         orderCode,
         at: new Date(),
+        supportEmail: this.emails.supportEmail,
       });
       await this.emails.queue(user.email, content, {
         jobId: `payment-status-${payment.reference}`,
@@ -143,6 +144,7 @@ export class InvoicesService {
       lines: invoice.lineItems,
       total: invoice.amount,
       paidWith: paidWithLabel(payment.channel),
+      supportEmail: this.emails.supportEmail,
     });
     const queued = await this.emails.queue(invoice.billedToEmail, content, {
       tag: `${INVOICE_TAG}${invoice.id}`,

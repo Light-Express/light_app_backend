@@ -1,8 +1,10 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type { Queue } from 'bullmq';
 import { addJob } from '../../common/queues/add-job';
 import { QUEUES } from '../../common/queues/queues';
+import type { Env } from '../../config/env';
 import { LOGO_CID, LOGO_PNG_BASE64 } from './brand/logo';
 import type { EmailContent, QueueEmailOptions } from './email.types';
 import {
@@ -21,7 +23,13 @@ export class EmailService {
   constructor(
     private readonly sender: EmailSender,
     @InjectQueue(QUEUES.emails) private readonly emails: Queue<EmailJob>,
+    private readonly config: ConfigService<Env, true>,
   ) {}
+
+  /** Where customers reach support; templates name it because the From address is no-reply. */
+  get supportEmail(): string {
+    return this.config.get('SUPPORT_EMAIL', { infer: true });
+  }
 
   /**
    * Sends now, throwing on failure. The `emails` worker uses this; others should `queue`. The

@@ -15,6 +15,7 @@ export async function migrateTestDatabase(testUrl: string): Promise<void> {
     DATABASE_URL: testUrl,
     DATABASE_DIRECT_URL: '',
     ZEPTO_API_KEY: '',
+    SUPPORT_EMAIL: 'support@example.com',
     MAPTILER_API_KEY: '',
     PAYSTACK_SECRET_KEY: '',
     PAYSTACK_PUBLIC_KEY: '',
