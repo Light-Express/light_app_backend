@@ -5,6 +5,7 @@ const base = {
   REDIS_URL: 'redis://localhost:6379',
   PAYSTACK_SECRET_KEY: 'sk_test_x',
   PAYSTACK_PUBLIC_KEY: 'pk_test_x',
+  SUPPORT_EMAIL: 'support@example.com',
 };
 
 describe('validateEnv', () => {
@@ -81,6 +82,7 @@ describe('validateEnv', () => {
     const withoutPaystack = {
       DATABASE_URL: base.DATABASE_URL,
       REDIS_URL: base.REDIS_URL,
+      SUPPORT_EMAIL: base.SUPPORT_EMAIL,
     };
     expect(() => validateEnv(withoutPaystack)).toThrow(/PAYSTACK_SECRET_KEY/);
     expect(() =>
@@ -95,11 +97,25 @@ describe('validateEnv', () => {
     const bare = {
       DATABASE_URL: base.DATABASE_URL,
       REDIS_URL: base.REDIS_URL,
+      SUPPORT_EMAIL: base.SUPPORT_EMAIL,
       NODE_ENV: 'production',
     };
     expect(() => validateEnv(bare)).toThrow(
       /PAYSTACK_SECRET_KEY[\s\S]*DATABASE_URL[\s\S]*JWT_SECRET[\s\S]*DATA_ENCRYPTION_KEY[\s\S]*ZEPTO_API_KEY[\s\S]*UPSTASH_REDIS_REST_URL[\s\S]*MAPTILER_API_KEY/,
     );
+  });
+
+  it('requires a valid SUPPORT_EMAIL', () => {
+    const noSupport = {
+      DATABASE_URL: base.DATABASE_URL,
+      REDIS_URL: base.REDIS_URL,
+      PAYSTACK_SECRET_KEY: base.PAYSTACK_SECRET_KEY,
+      PAYSTACK_PUBLIC_KEY: base.PAYSTACK_PUBLIC_KEY,
+    };
+    expect(() => validateEnv(noSupport)).toThrow(/SUPPORT_EMAIL/);
+    expect(() =>
+      validateEnv({ ...base, SUPPORT_EMAIL: 'not-an-email' }),
+    ).toThrow(/SUPPORT_EMAIL/);
   });
 
   it('serves API docs by default except in production', () => {

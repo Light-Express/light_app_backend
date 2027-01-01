@@ -1,6 +1,8 @@
 import { Logger } from '@nestjs/common';
+import type { ConfigService } from '@nestjs/config';
 import { jest } from '@jest/globals';
 import type { Queue } from 'bullmq';
+import type { Env } from '../../config/env';
 import { LOGO_PNG_BASE64 } from './brand/logo';
 import { EmailService, SEND_EMAIL_JOB } from './email.service';
 import type { EmailSender, OutgoingEmail } from './sender/email-sender.port';
@@ -24,6 +26,7 @@ const serviceWith = (
   new EmailService(
     { send } as unknown as EmailSender,
     { add } as unknown as Queue<OutgoingEmail>,
+    { get: () => 'support@example.com' } as unknown as ConfigService<Env, true>,
   );
 
 afterEach(() => {

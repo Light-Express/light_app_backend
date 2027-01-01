@@ -44,6 +44,8 @@ interface Layout {
   preheader: string;
   /** Already-escaped HTML for the card's body. */
   body: string;
+  /** Named in the footer; the From address is no-reply. */
+  supportEmail: string;
 }
 
 /**
@@ -51,7 +53,12 @@ interface Layout {
  * then the body and a short footer. Tables and inline styles only, so Gmail, Outlook and Apple
  * Mail all show it the same way.
  */
-export function brandedEmail({ preheader, body }: Layout): string {
+export function brandedEmail({
+  preheader,
+  body,
+  supportEmail,
+}: Layout): string {
+  const support = escapeHtml(supportEmail);
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -81,7 +88,7 @@ ${body}
 </table>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
 <tr><td style="padding:20px 32px;font-size:12px;line-height:18px;color:${BRAND.muted};text-align:center">
-Questions? Reply to this email and our support team will help.<br>
+Questions? Email our support team at <a href="mailto:${support}" style="color:${BRAND.navy};font-weight:600">${support}</a>.<br>
 Light Express &middot; Limelight Couriers
 </td></tr>
 </table>

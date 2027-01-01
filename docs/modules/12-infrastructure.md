@@ -60,5 +60,5 @@ fall back to memory when unset.
 
 ## 6. Email / SMS providers
 
-Email is sent through ZeptoMail's HTTPS API (never SMTP): set `ZEPTO_API_KEY` and `ZEPTO_NO_REPLY_EMAIL_FROM`. SMS is behind
+Email is sent through ZeptoMail's HTTPS API (never SMTP): set `ZEPTO_API_KEY` and `ZEPTO_NO_REPLY_EMAIL_FROM`. Every email names `SUPPORT_EMAIL` (required) for questions and uses it as Reply-To, since the From address is no-reply. SMS is behind
 `SmsProvider` (module 10): pick Termii or Africa's Talking for Nigerian numbers; needed for the recipient's delivery OTP.
