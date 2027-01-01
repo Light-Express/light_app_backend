@@ -108,7 +108,7 @@ const envSchema = z
     // Road routes and driving distances (openrouteservice.org, free key). Without a key, routes are
     // straight-line estimates.
     ORS_API_KEY: z.string().default(''),
-    ORS_URL: z.string().default('https://api.openrouteservice.org'),
+    ORS_URL: z.string().default('https://api.heigit.org/openrouteservice'),
 
     // Paystack. Without a secret key, a fake Paystack approves every payment (development and tests).
     PAYSTACK_SECRET_KEY: z.string().default(''),

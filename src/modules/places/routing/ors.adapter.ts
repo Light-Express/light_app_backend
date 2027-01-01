@@ -5,6 +5,7 @@ import { RoutingProvider, type RoadRoute } from './routing.port';
 const TIMEOUT_MS = 8000;
 /** Enough detail for a phone map; a long route is thinned to about this many points. */
 const MAX_POINTS = 700;
+const SNAP_RADII_M = [350, 1500];
 
 interface OrsResponse {
   features?: Array<{
@@ -44,7 +45,10 @@ export function orsToRoute(
   };
 }
 
-/** Road routes from OpenRouteService (free plan: about 2,000 routes a day, 40 a minute). */
+/**
+ * Road routes from openrouteservice (HeiGIT), at https://api.heigit.org/openrouteservice (the old
+ * api.openrouteservice.org answers 410). The key goes in the `Authorization` header. Free plan: 2,000 a day.
+ */
 export class OpenRouteServiceProvider extends RoutingProvider {
   private readonly logger = new Logger(OpenRouteServiceProvider.name);
 
@@ -58,6 +62,18 @@ export class OpenRouteServiceProvider extends RoutingProvider {
   async route(
     points: Coordinates[],
   ): Promise<Omit<RoadRoute, 'source'> | null> {
+    // Pins are often a little off the road: look 350 m, then 1.5 km, before giving up.
+    for (const radius of SNAP_RADII_M) {
+      const result = await this.ask(points, radius);
+      if (result !== 'NO_ROAD') return result;
+    }
+    return null;
+  }
+
+  private async ask(
+    points: Coordinates[],
+    radius: number,
+  ): Promise<Omit<RoadRoute, 'source'> | null | 'NO_ROAD'> {
     try {
       const response = await fetch(
         `${this.baseUrl.replace(/\/$/, '')}/v2/directions/driving-car/geojson`,
@@ -67,17 +83,18 @@ export class OpenRouteServiceProvider extends RoutingProvider {
             Authorization: this.apiKey,
             'Content-Type': 'application/json',
           },
+          // Do not send `instructions: false`: the answer then has no per-leg `segments`.
           body: JSON.stringify({
             coordinates: points.map((p) => [p.lng, p.lat]),
-            instructions: false,
-            // Pins are often a little off the road; look further before giving up.
-            radiuses: points.map(() => 350),
+            radiuses: points.map(() => radius),
           }),
           signal: AbortSignal.timeout(TIMEOUT_MS),
         },
       );
+      // 404 / code 2010: no road within the radius of a point.
+      if (response.status === 404) return 'NO_ROAD';
       if (!response.ok) {
-        this.logger.warn(`OpenRouteService answered ${response.status}`);
+        this.logger.warn(`Routing service answered ${response.status}`);
         return null;
       }
       return orsToRoute(
@@ -85,7 +102,7 @@ export class OpenRouteServiceProvider extends RoutingProvider {
         points.length - 1,
       );
     } catch (error) {
-      this.logger.warn(`OpenRouteService failed: ${(error as Error).message}`);
+      this.logger.warn(`Routing service failed: ${(error as Error).message}`);
       return null;
     }
   }
