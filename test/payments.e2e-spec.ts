@@ -69,6 +69,7 @@ const fakeCredit: CreditAccount = {
   balance: () => Promise.resolve(null),
   hold: () => Promise.resolve(),
   release: () => Promise.resolve(),
+  returnToCredit: () => Promise.resolve(),
 };
 
 @Global()
@@ -568,6 +569,47 @@ suite('payments (e2e, real database)', () => {
         return found.length > 0 ? found : undefined;
       });
       expect(sent.text).toContain(payment!.reference);
+    });
+
+    it('re-queues a lost invoice and a stuck invoice email from the safety net', async () => {
+      const { InvoicesService } =
+        await import('../src/modules/payments/invoices.service.js');
+      const invoices = app.get(InvoicesService);
+      const user = await signedIn();
+      const email = await emailOf(user.id);
+      const { payment } = await placeOrder(user.token);
+      await verify(user.token, payment!.reference).expect(200);
+      const sentInvoice = async () => {
+        const [row] = await invoiceRows(payment!.reference);
+        return row?.email_status === 'SENT' ? row : undefined;
+      };
+      const first = await eventually(sentInvoice);
+      const later = new Date(Date.now() + 10 * 60 * 1000);
+      const anHourAgo = new Date(Date.now() - 60 * 60 * 1000);
+
+      // Payments before INVOICES_SINCE are never touched.
+      await db.query('DELETE FROM invoices WHERE invoice_number = $1', [
+        first.invoice_number,
+      ]);
+      expect(
+        await invoices.queueMissing(new Date(Date.now() + 60_000), later),
+      ).toBe(0);
+
+      // The invoice was lost: it is made again and emailed.
+      expect(await invoices.queueMissing(anHourAgo, later)).toBeGreaterThan(0);
+      const remade = await eventually(sentInvoice);
+      expect(remade.invoice_number).not.toBe(first.invoice_number);
+      expect(mailTo(email, 'Your Light Express invoice')).toHaveLength(2);
+
+      // Its email never went out: it is queued again.
+      await db.query(
+        `UPDATE invoices SET email_status = 'QUEUED', issued_at = now() - interval '1 hour' WHERE invoice_number = $1`,
+        [remade.invoice_number],
+      );
+      expect(await invoices.queueMissing(anHourAgo, later)).toBeGreaterThan(0);
+      await eventually(sentInvoice);
+      expect(await invoiceRows(payment!.reference)).toHaveLength(1);
+      expect(mailTo(email, 'Your Light Express invoice')).toHaveLength(3);
     });
 
     it('sends nothing for an abandoned checkout', async () => {

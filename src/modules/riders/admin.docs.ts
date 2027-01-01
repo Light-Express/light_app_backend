@@ -61,7 +61,7 @@ export const ApiAdminCancel = () =>
     ApiOperation({
       summary: 'Cancel for the customer',
       description:
-        'Any order not finished, even in transit. `fee` (default 0) is kept from Light Credit first, then from the card; the rest is refunded.',
+        'Any order not finished, even in transit. `fee` (default 0) is kept out of what was paid. With a fee, a customer on a Light plan gets the rest as Light Credit; otherwise the card part is refunded.',
     }),
     ApiOkResponse({ type: AdminOrderDto }),
     ApiErrors({

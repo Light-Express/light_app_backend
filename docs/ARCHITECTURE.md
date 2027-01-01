@@ -60,7 +60,7 @@ Intended dependency direction (an arrow means "may use"):
 orders         → pricing, promos, places, app-config; payments, credit, notifications, riders through ports in common/ports
 pricing        → subscriptions (plan rates, through the LIVE_PLAN_PROVIDER port in common/ports)
 subscriptions  → credit, payments, notifications
-payments       → users; orders (read only: the verify response returns the order)
+payments       → users, email; orders (read only: the verify response and invoice lines)
 riders         → orders (DeliveryService, OrderLifecycleService, OrdersAdminService), users, app-config
 tracking       → orders
 auth           → users, email
@@ -90,6 +90,26 @@ through Neon's pooler). `JOBS_ENABLED=false` turns them off; the e2e tests do th
 | Release scheduled orders 30 minutes before their time | 1 min | orders |
 | Dispatch: expire offers, UNASSIGNED after 10 minutes, next offers | 30 s | riders |
 | Re-check checkouts nobody verified | 10 min | payments |
+| Invoice safety net: re-queue invoices lost to a crash or Redis outage (payments since `INVOICES_SINCE`; off when empty) | 10 min | payments |
+
+## Queues (BullMQ on Redis)
+
+Work that must happen once, with retries, goes on a BullMQ queue (`common/queues`) on the TCP `REDIS_URL`
+(required everywhere). Keys are prefixed `lx:<NODE_ENV>`, so tests and laptops can share a Redis with
+production. Jobs retry 5 times (30 s, 1, 2, 4 min); a finished job is deleted at once and the last 100 failures
+are kept 3 days. Idle workers block up to 60 s per Redis call and check for stalled jobs every 5 minutes, to keep
+Upstash (billed per command) cheap. `addJob` stops waiting after 5 s, so a Redis outage never holds up a request.
+Upstash's eviction must be off (`noeviction`), or Redis may drop queued jobs when full.
+
+| Queue | Worker | Job |
+| --- | --- | --- |
+| `emails` | `EmailProcessor` (email) | Send one email through ZeptoMail's HTTPS API (never SMTP). Every email goes here. |
+| `invoices` | `InvoiceProcessor` (payments) | 20 s after a successful payment: make the invoice once, then queue its email |
+
+Emails can carry a tag (e.g. `invoice:<id>`); the email worker then publishes `email.sent` / `email.gave_up`,
+and payments records the outcome on the invoice. A failed or reversed payment gets an email with its reference
+(`payment.failed`, sent once); an abandoned checkout gets nothing. All emails share one branded layout
+(`email/templates/layout.ts`) in the app's colours, with the logo attached inline (`cid:lx-logo`).
 
 ## HTTP contract
 
@@ -166,7 +186,6 @@ Add each with the first feature that needs it.
 
 | Need | First needed by | Likely choice |
 | --- | --- | --- |
-| Job retries, back-off and fan-out (if cron jobs are not enough) | subscriptions | BullMQ on Redis |
 | WebSockets (`/ws/orders/:id`, socket.io) | tracking | `@nestjs/websockets` + socket.io |
 | File storage (avatars, package, proof-of-delivery and chat photos) | users, orders | S3-compatible storage behind a `storage` module |
 | Push notifications | notifications | Firebase Cloud Messaging |
@@ -197,7 +216,7 @@ is the same under `nest start` and in tests. `test/openapi.e2e-spec.ts` checks t
 prefixed `le:<NODE_ENV>:` so environments can share a database. A Redis error or 1.5 s timeout is logged and
 treated as a miss, so the caller falls back to PostgreSQL. Without `UPSTASH_REDIS_REST_URL` and
 `UPSTASH_REDIS_REST_TOKEN` caching is off (both are required in production). Current users: `AppSettingsService`
-(`app-settings`, 60 s). The TCP `REDIS_URL` of the same database is kept for BullMQ jobs.
+(`app-settings`, 60 s). The TCP `REDIS_URL` of the same database carries the BullMQ queues.
 
 ## Open questions
 
